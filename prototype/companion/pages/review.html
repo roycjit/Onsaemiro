@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review · Companion</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  .capture header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .transcript { white-space: pre-wrap; margin: 8px 0 12px; padding: 10px 12px; background: var(--sunk); border-radius: 6px; }
+  .capture-summary { margin: 8px 0 10px; font-size: 1.02rem; font-weight: 560; line-height: 1.4; }
+  .photo { display: block; max-width: 100%; max-height: 360px; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 6px; }
+  .proposal { border-top: 1px solid var(--line); padding: 12px 0 8px; }
+  .proposal.unsure { border-left: 4px solid var(--warn); padding-left: 10px; background: linear-gradient(90deg, var(--warn-bg), transparent 40%); }
+  .proposal textarea { margin: 8px 0; min-height: 2.6em; }
+  .proposal .meta { font-size: 0.85rem; color: var(--muted); }
+  .capture footer { display: flex; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+  .fixed { font-size: 0.8rem; color: var(--warn); }
+</style>
+</head>
+<body>
+<header class="top"><h1>Companion</h1>
+  <nav><a href="/review" aria-current="page">Review</a><a href="/todos">To-dos</a><a href="/spaces">Spaces</a><a href="/context">Context</a><a href="/activity">Activity</a><a href="/ask">Ask</a><a href="/search">Search</a><a href="/research">Research</a><a href="/sources">Sources</a><a href="/consolidate">Consolidate</a><a href="/assistants">Assistants</a><a href="/trust">Trust</a><a href="/report">Report</a></nav>
+</header>
+<main>
+  <div class="row"><h2>Filed since the last review</h2><span class="spacer"></span><button id="reload">Reload</button></div>
+  <p class="status" id="status"></p>
+  <div id="list"></div>
+</main>
+<script src="/common.js"></script>
+<script>
+const listEl = document.getElementById("list");
+const statusEl = document.getElementById("status");
+const TYPES = [["fact", "Fact"], ["preference", "Preference"], ["decision", "Decision"], ["idea", "Idea"], ["todo", "To-do"]];
+let spaces = [];
+
+function options(list, selected) {
+  return list.map(([value, label]) => `<option value="${Companion.esc(value)}"${value === selected ? " selected" : ""}>${Companion.esc(label)}</option>`).join("");
+}
+
+function renderProposal(p) {
+  const unsure = p.space === "unsure";
+  const type = p.kind === "todo" ? "todo" : p.type;
+  const details = [`importance ${p.importance}`];
+  if (p.people.length) details.push("people: " + p.people.join(", "));
+  if (p.things.length) details.push("things: " + p.things.join(", "));
+  return `<div class="proposal${unsure ? " unsure" : ""}" data-id="${Companion.esc(p.id)}">
+    <div class="row">
+      ${unsure ? '<span class="tag unsure">Unsure: no Space fits</span>' : ""}
+      <label class="small">Space <select data-act="move">${options(spaces.map((s) => [s.id, s.name]), p.space)}</select></label>
+      <label class="small">Type <select data-act="type">${options(TYPES, type)}</select></label>
+      ${p.fixes.length ? `<span class="fixed">fixed: ${Companion.esc(p.fixes.join(", "))}</span>` : ""}
+    </div>
+    <textarea data-act="text" rows="2">${Companion.esc(p.text)}</textarea>
+    <div class="row">
+      <span class="meta">${Companion.esc(details.join(" · "))}</span>
+      <span class="spacer"></span>
+      <button data-act="save" hidden>Save text</button>
+      <button data-act="delete">Delete</button>
+      <button data-act="approve" class="primary">Approve</button>
+    </div>
+  </div>`;
+}
+
+function renderCapture(c) {
+  const failed = c.status === "failed";
+  const kind = c.kind === "voice" ? "voice" : c.kind === "photo" ? "photo" : "typed";
+  const transcript = c.transcript ?? (c.kind === "photo" ? "(no note)" : "(not transcribed)");
+  return `<section class="card capture" data-capture="${Companion.esc(c.capture_id)}">
+    <header>
+      <strong>${Companion.esc(Companion.when(c.captured_at))}</strong>
+      <span class="tag">${kind}</span>
+      ${c.language ? `<span class="tag">${Companion.esc(c.language)}</span>` : ""}
+      ${c.template && c.template !== "standard" ? `<span class="tag">${Companion.esc(c.template)}</span>` : ""}
+      ${failed ? `<span class="tag failed">failed after ${c.attempts} attempts</span>` : ""}
+    </header>
+    ${failed ? `<p class="status error">${Companion.esc(c.failure_reason)}. The raw Capture is kept in the Library folder.</p>` : ""}
+    ${c.photo ? `<img class="photo" data-src="${Companion.esc(c.photo)}" alt="Photo">` : ""}
+    ${c.kind === "photo" && c.note ? `<p class="meta">Note: ${Companion.esc(c.note)}</p>` : ""}
+    ${c.summary ? `<p class="capture-summary">${Companion.esc(c.summary)}</p>` : ""}
+    <details><summary class="meta">${c.kind === "photo" ? "What the photo says" : "What you said"}</summary><div class="transcript">${Companion.esc(transcript)}</div></details>
+    ${c.proposals.map(renderProposal).join("")}
+    ${!failed && !c.proposals.length ? '<p class="muted">Nothing worth keeping was found in this Capture.</p>' : ""}
+    <footer>
+      <button data-act="wanted-sooner" title="Count this for the Waiting check">Wanted this sooner</button>
+      <span class="spacer"></span>
+      <button data-act="approve_all" class="primary">${failed ? "Dismiss" : c.proposals.length ? "Approve all" : "Done"}</button>
+    </footer>
+  </section>`;
+}
+
+async function act(body) {
+  try {
+    await Companion.api("/api/review/actions", { method: "POST", json: body });
+    await load(false);
+  } catch (e) {
+    if (e.message !== "token") Companion.status(statusEl, e.message, "error");
+  }
+}
+
+listEl.addEventListener("click", async (e) => {
+  const button = e.target.closest("button[data-act]");
+  if (!button) return;
+  const capture = button.closest("[data-capture]").dataset.capture;
+  const proposal = button.closest("[data-id]");
+  const id = proposal && proposal.dataset.id;
+  switch (button.dataset.act) {
+    case "approve": return act({ action: "approve", proposal_id: id });
+    case "delete": return act({ action: "delete", proposal_id: id });
+    case "save": return act({ action: "edit", proposal_id: id, text: proposal.querySelector("textarea").value });
+    case "approve_all": return act({ action: "approve_all", capture_id: capture });
+    case "wanted-sooner":
+      try {
+        await Companion.api(`/api/captures/${encodeURIComponent(capture)}/wanted-sooner`, { method: "POST" });
+        button.textContent = "Noted: wanted sooner";
+        button.disabled = true;
+      } catch (err) {
+        if (err.message !== "token") Companion.status(statusEl, err.message, "error");
+      }
+  }
+});
+
+listEl.addEventListener("change", (e) => {
+  const proposal = e.target.closest("[data-id]");
+  if (!proposal) return;
+  const id = proposal.dataset.id;
+  if (e.target.dataset.act === "move") act({ action: "move", proposal_id: id, space: e.target.value });
+  if (e.target.dataset.act === "type") act({ action: "edit", proposal_id: id, type: e.target.value });
+});
+
+listEl.addEventListener("input", (e) => {
+  if (e.target.dataset.act !== "text") return;
+  e.target.closest("[data-id]").querySelector('[data-act="save"]').hidden = false;
+});
+
+async function loadPhotos() {
+  for (const img of listEl.querySelectorAll("img.photo[data-src]")) {
+    try {
+      const blob = await Companion.api(img.dataset.src);
+      img.src = URL.createObjectURL(blob);
+    } catch (e) {
+      if (e.message !== "token") Companion.status(statusEl, e.message, "error");
+    }
+  }
+}
+
+async function load(announce = true) {
+  try {
+    spaces = (await Companion.api("/api/spaces")).spaces;
+    const data = await Companion.api("/api/review");
+    listEl.innerHTML = data.captures.map(renderCapture).join("");
+    loadPhotos();
+    const items = data.captures.reduce((n, c) => n + c.proposals.length, 0);
+    Companion.status(statusEl, data.captures.length ? `${data.captures.length} Captures, ${items} items to review` : "Nothing to review.");
+  } catch (e) {
+    if (e.message !== "token") Companion.status(statusEl, e.message, "error");
+  }
+}
+
+document.getElementById("reload").addEventListener("click", () => load());
+Companion.mountTokenBar(load);
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "schema_version": "0.1",
+  "pack_id": "example-procurement-synthetic",
+  "version": "0.1.0",
+  "title": "Example: logistics procurement contract handoff (synthetic)",
+  "description": "Small reference pack showing the draft Intelligence Pack format. Synthetic/composite only; not a benchmark yet.",
+  "vertical": "logistics",
+  "workflows": [
+    "procurement.contract_handoff",
+    "procurement.bid_comparison"
+  ],
+  "author": {
+    "name": "Companion project",
+    "contact": ""
+  },
+  "license": "Apache-2.0",
+  "created_at": "2026-12-24",
+  "provenance": "synthetic-composite",
+  "min_companion_version": "0.1.0",
+  "files": {
+    "ontology": "ontology/glossary.md",
+    "rules": [
+      "rules/contract_obligations.json"
+    ],
+    "cases": [
+      "cases/workflow_cases.jsonl"
+    ],
+    "rubrics": [
+      "rubrics/rubric.json"
+    ]
+  },
+  "counts": {
+    "workflow_cases": 2
+  },
+  "curators": [],
+  "rights": {
+    "training_allowed": false,
+    "commercial_use": true,
+    "redistribution": true
+  }
+}

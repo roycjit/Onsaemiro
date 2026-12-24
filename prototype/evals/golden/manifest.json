@@ -1,0 +1,10 @@
+{
+  "version": "1.0.7",
+  "today": "2026-12-16",
+  "provenance": "synthetic",
+  "counts": {
+    "filing_text": 24,
+    "filing_photo": 4,
+    "ask_grounded": 32
+  }
+}

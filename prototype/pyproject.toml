@@ -1,0 +1,23 @@
+[project]
+name = "companion"
+version = "0.1.0"
+description = "Companion phase-0 prototype: the Base service on the laptop"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+    "httpx",
+    "pyyaml",
+    "tzdata",
+]
+
+[project.optional-dependencies]
+# av<17: faster-whisper 1.2.1 passes metadata_errors, which PyAV 19 removed
+models = ["faster-whisper", "av<17", "piper-tts"]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["slow: runs against the real models on this laptop (skipped unless --slow is given)"]

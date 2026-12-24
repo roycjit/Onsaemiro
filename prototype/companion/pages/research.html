@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research · Companion</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  .research-form { display: grid; gap: 8px; margin: 10px 0 16px; }
+  .research-form textarea { width: 100%; min-height: 76px; box-sizing: border-box; }
+  .report { margin: 14px 0; }
+  .report .summary { white-space: pre-wrap; line-height: 1.45; margin: 8px 0 12px; }
+  .item { border-top: 1px solid var(--line); padding: 11px 0; display: grid; gap: 6px; }
+  .item .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .item textarea { width: 100%; box-sizing: border-box; min-height: 44px; }
+  .sources-list { margin: 6px 0 0; padding-left: 18px; font-size: 0.9rem; }
+  .privacy { background: var(--sunk); border-radius: 6px; padding: 9px 12px; font-size: 0.88rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top"><h1>Companion</h1>
+  <nav><a href="/review">Review</a><a href="/todos">To-dos</a><a href="/spaces">Spaces</a><a href="/context">Context</a><a href="/activity">Activity</a><a href="/ask">Ask</a><a href="/search">Search</a><a href="/research" aria-current="page">Research</a><a href="/sources">Sources</a><a href="/consolidate">Consolidate</a><a href="/assistants">Assistants</a><a href="/trust">Trust</a><a href="/report">Report</a></nav>
+</header>
+<main>
+  <h2>Deep Research</h2>
+  <p class="privacy">Local-first: only your public question, search terms and public page URLs leave this Mac. No Library Memories are sent. The local model writes cited facts/decisions; nothing enters the Library until you accept it.</p>
+  <p class="status" id="status"></p>
+  <form id="research-form" class="card research-form">
+    <label class="small" for="question">Question</label>
+    <textarea id="question" placeholder="e.g. What are the current evidence-based recommendations for …" required></textarea>
+    <div class="row">
+      <label class="small">Sources <select id="max-sources"><option>3</option><option selected>4</option><option>6</option></select></label>
+      <span class="spacer"></span>
+      <button type="submit" class="primary">Research</button>
+    </div>
+  </form>
+  <div id="report"></div>
+</main>
+<script src="/common.js"></script>
+<script>
+const statusEl = document.getElementById("status");
+const reportEl = document.getElementById("report");
+let spaces = [];
+let report = null;
+
+async function loadSpaces() {
+  spaces = (await Companion.api("/api/spaces")).spaces;
+}
+function spaceOptions(selected) {
+  return spaces.map((s) => `<option value="${Companion.esc(s.id)}"${s.id === selected ? " selected" : ""}>${Companion.esc(s.name)}</option>`).join("");
+}
+const TYPES = [["fact", "Fact"], ["preference", "Preference"], ["decision", "Decision"], ["idea", "Idea"]];
+function renderReport(data) {
+  report = data;
+  const items = data.items.length ? data.items.map((item, i) => `<div class="item" data-index="${i}">
+      <div class="row">
+        <label><input type="checkbox" data-field="selected" checked> ${Companion.esc(item.kind === "todo" ? "To-do" : "Memory")}</label>
+        <span class="spacer"></span>
+        <label class="small">Space <select data-field="space">${spaceOptions(item.space)}</select></label>
+        ${item.kind === "memory" ? `<label class="small">Type <select data-field="type">${TYPES.map(([v,l]) => `<option value="${v}"${item.type === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
+      </div>
+      <textarea data-field="text" rows="2">${Companion.esc(item.text)}</textarea>
+      <div class="small muted">Sources: ${item.source_indexes.map((n) => `[${n}]`).join(" ") || "—"}</div>
+    </div>`).join("") : '<p class="muted">No facts or decisions were extracted.</p>';
+  reportEl.innerHTML = `<section class="card report">
+    <div class="row"><strong>${Companion.esc(data.question)}</strong><span class="spacer"></span>
+      <button type="button" id="accept-selected" class="primary">Accept selected</button></div>
+    <p class="summary">${Companion.esc(data.summary || "(no summary)")}</p>
+    <details><summary>${data.sources.length} public source${data.sources.length === 1 ? "" : "s"}</summary>
+      <ol class="sources-list">${data.sources.map((s) => `<li><a href="${Companion.esc(s.url)}" target="_blank" rel="noreferrer">${Companion.esc(s.title)}</a> <span class="muted">${Companion.esc(s.url)}</span></li>`).join("")}</ol>
+    </details>
+    <div id="items">${items}</div>
+  </section>`;
+}
+document.getElementById("research-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = document.getElementById("question").value.trim();
+  if (!q) return;
+  const btn = e.target.querySelector("button[type=submit]");
+  btn.disabled = true;
+  Companion.status(statusEl, "Searching the web and reading sources locally…");
+  try {
+    const data = await Companion.api("/api/research", {
+      method: "POST", json: { question: q, max_sources: parseInt(document.getElementById("max-sources").value, 10) },
+    });
+    renderReport(data);
+    Companion.status(statusEl, "Review the cited items, then accept what belongs in your Library.");
+  } catch (err) {
+    if (err.message !== "token") Companion.status(statusEl, err.message, "error");
+  } finally { btn.disabled = false; }
+});
+reportEl.addEventListener("click", async (e) => {
+  const btn = e.target.closest("#accept-selected");
+  if (!btn || !report) return;
+  const items = [];
+  for (const node of reportEl.querySelectorAll(".item")) {
+    if (!node.querySelector('[data-field="selected"]').checked) continue;
+    const i = parseInt(node.dataset.index, 10);
+    const item = { ...report.items[i] };
+    item.text = node.querySelector('[data-field="text"]').value.trim();
+    item.space = node.querySelector('[data-field="space"]').value;
+    const type = node.querySelector('[data-field="type"]');
+    if (type) item.type = type.value;
+    if (item.text) items.push(item);
+  }
+  if (!items.length) { Companion.status(statusEl, "Select at least one item.", "error"); return; }
+  btn.disabled = true;
+  try {
+    const result = await Companion.api("/api/research/accept", {
+      method: "POST", json: { question: report.question, summary: report.summary, sources: report.sources, items },
+    });
+    Companion.status(statusEl, `Accepted ${result.accepted.length} item${result.accepted.length === 1 ? "" : "s"} into the Library; report saved as Source ${result.source_id}.`, "ok");
+    reportEl.innerHTML = "";
+    report = null;
+  } catch (err) {
+    btn.disabled = false;
+    if (err.message !== "token") Companion.status(statusEl, err.message, "error");
+  }
+});
+Companion.mountTokenBar(loadSpaces);
+loadSpaces().then(() => {});
+</script>
+</body>
+</html>

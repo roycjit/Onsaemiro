@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Companion — UI direction</title>
+<style>
+  :root {
+    --gallery: #E9E5DC;
+    --gallery-ink: #1B211E;
+    --gallery-muted: #5E6862;
+    --gallery-line: #D8D2C6;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--gallery); color: var(--gallery-ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .presentation { max-width: 1320px; margin: 0 auto; padding: 44px 28px 90px; }
+  .presentation .kicker { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 650; color: var(--gallery-muted); }
+  .presentation h1 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.035em; line-height: 1.08; margin: 12px 0 10px; font-weight: 680; }
+  .presentation .lede { font-size: 15.5px; line-height: 1.6; color: var(--gallery-muted); max-width: 74ch; margin: 0 0 26px; }
+  .principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 1040px; margin-bottom: 42px; }
+  .principle { background: rgba(255, 254, 250, 0.62); border: 1px solid var(--gallery-line); border-radius: 14px; padding: 13px 15px; }
+  .principle strong { display: block; font-size: 13px; font-weight: 650; margin-bottom: 3px; }
+  .principle span { font-size: 12.5px; color: var(--gallery-muted); line-height: 1.5; }
+  .caption { text-align: center; font-size: 11px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gallery-muted); margin-bottom: 14px; }
+  .caption em { font-style: normal; font-weight: 500; letter-spacing: 0.02em; text-transform: none; display: block; margin-top: 4px; font-size: 12px; color: #77817B; }
+
+  .phones { display: flex; gap: 36px; flex-wrap: wrap; justify-content: center; align-items: flex-start; margin-bottom: 54px; }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; }
+  .phone { position: relative; width: 412px; height: 870px; border-radius: 58px; background: #0D110F; padding: 11px; box-shadow: 0 34px 70px -24px rgba(16, 22, 19, 0.42), 0 0 0 1px rgba(255,255,255,0.08) inset; }
+  .phone.android { width: 394px; height: 818px; border-radius: 42px; padding: 9px; }
+  .phone-screen { display: none; position: relative; width: 100%; height: 100%; border-radius: 45px; overflow: hidden; background: var(--paper); color: var(--ink); }
+  .phone.android .phone-screen { border-radius: 32px; }
+  .phone-screen.active { display: flex; flex-direction: column; }
+
+  /* Shared app tokens, phone + mac */
+  .phone-screen, .mac-window {
+    --paper: #F7F4EE;
+    --surface: #FFFEFA;
+    --sunk: #EEE9E0;
+    --ink: #1B221E;
+    --ink2: #5F6B64;
+    --line: #E3DCD0;
+    --accent: #1F5A48;
+    --accent-2: #E3EFE9;
+    --on-accent: #FAF8F2;
+    --rec: #C24A35;
+    --good: #2E7D57;
+    --good-2: #E3F0E9;
+    --warn: #96631A;
+    --warn-2: #F6ECD9;
+    --bad: #B23A2F;
+    --bad-2: #F8E4E0;
+  }
+
+  /* ---------- Phone chrome ---------- */
+  .statusbar { flex: none; height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 28px 8px; font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
+  .island { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 108px; height: 30px; border-radius: 20px; background: #0A0D0B; z-index: 6; }
+  .phone.android .statusbar { height: 42px; padding: 0 18px 4px; align-items: center; font-size: 13px; font-weight: 600; }
+  .status-icons { display: flex; gap: 5px; align-items: center; }
+  .status-icons i { display: block; width: 15px; height: 10px; border-radius: 2px; background: currentColor; opacity: 0.85; }
+  .status-icons i.bat { width: 20px; height: 10px; border-radius: 3px; background: none; border: 1.5px solid currentColor; position: relative; }
+  .status-icons i.bat::after { content: ""; position: absolute; inset: 1.5px; right: 4px; border-radius: 1px; background: currentColor; }
+  .home-indicator { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 122px; height: 4px; border-radius: 2px; background: rgba(27, 34, 30, 0.3); z-index: 7; }
+  .android-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; display: flex; justify-content: center; align-items: center; z-index: 7; }
+  .android-nav span { width: 92px; height: 4px; border-radius: 2px; background: rgba(27, 34, 30, 0.32); }
+
+  .appbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 2px 18px 10px 20px; }
+  .brand { flex: 1; display: flex; align-items: center; gap: 9px; font-size: 16.5px; font-weight: 660; letter-spacing: -0.015em; }
+  .brand-mark { width: 24px; height: 24px; border-radius: 8px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 11.5px; font-weight: 720; letter-spacing: -0.02em; }
+  .presence { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 620; color: var(--ink2); background: var(--sunk); padding: 5px 10px; border-radius: 999px; }
+  .presence .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+  .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 11px; color: var(--ink2); }
+  .icon-btn svg { width: 21px; height: 21px; }
+  .icon-btn.round { border: 1px solid var(--line); background: var(--surface); border-radius: 50%; width: 34px; height: 34px; }
+  .icon-btn.round svg { width: 17px; height: 17px; }
+
+  .phone-content { flex: 1; overflow-y: auto; padding: 2px 20px 14px; scrollbar-width: none; }
+  .phone-content::-webkit-scrollbar { display: none; }
+  .phone-spacer { flex: 1; }
+
+  .tabbar { flex: none; height: 76px; display: grid; grid-template-columns: repeat(4, 1fr); align-items: start; padding: 0 10px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(18px) saturate(1.3); position: relative; z-index: 4; }
+  .phone.android .tabbar { height: 68px; padding-bottom: 4px; }
+  .tab { position: relative; border: 0; background: none; display: grid; justify-items: center; gap: 3px; padding: 10px 0 0; font-size: 10.5px; font-weight: 620; color: var(--ink2); }
+  .tab svg { width: 23px; height: 23px; }
+  .tab.active { color: var(--accent); }
+  .tab.active::before { content: ""; position: absolute; top: -1px; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+  .tab .tab-badge { position: absolute; top: 6px; left: calc(50% + 5px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--rec); color: #fff; font-size: 10px; line-height: 16px; font-weight: 700; }
+
+  /* ---------- Phone Capture ---------- */
+
+  .outbox-trigger { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 11px; color: var(--ink2); }
+  .outbox-trigger svg { width: 21px; height: 21px; }
+  .outbox-trigger .badge { position: absolute; top: 2px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--rec); color: #fff; font-size: 9.5px; line-height: 15px; font-weight: 700; text-align: center; }
+  .action-dock { display: flex; justify-content: center; align-items: flex-start; gap: 30px; padding: 20px 0 18px; }
+  .action { display: grid; justify-items: center; gap: 11px; }
+  .action-label { font-size: 12.5px; color: var(--ink2); font-weight: 540; }
+  .camera-btn { width: 108px; height: 108px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--line); box-shadow: 0 18px 36px -22px rgba(27, 34, 30, 0.28), 0 1px 2px rgba(20, 25, 22, 0.04); display: grid; place-items: center; color: var(--accent); }
+  .camera-btn svg { width: 36px; height: 36px; stroke-width: 1.55; }
+  .sheet-backdrop { position: absolute; inset: 0; background: rgba(20, 25, 22, 0.32); opacity: 0; pointer-events: none; transition: opacity 180ms ease; z-index: 8; }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+  .outbox-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 26px 26px 0 0; padding: 10px 18px 30px; box-shadow: 0 -18px 50px -20px rgba(20, 25, 22, 0.4); transform: translateY(105%); transition: transform 260ms cubic-bezier(.16, 1, .3, 1); z-index: 9; }
+  .outbox-sheet.open { transform: translateY(0); }
+  .sheet-handle { width: 38px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 12px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .sheet-head h3 { margin: 0; font-size: 15px; font-weight: 660; }
+  .sheet-head button { border: 0; background: var(--sunk); border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 620; color: var(--ink2); }
+  .sheet-list { display: grid; gap: 8px; }
+  .sheet-item { display: flex; align-items: center; gap: 11px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .sheet-item .preview { font-size: 13px; font-weight: 540; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet-item .meta { font-size: 11px; color: var(--ink2); margin-top: 2px; }
+  .sheet-item > div { min-width: 0; }
+
+  .record-hero { display: grid; justify-items: center; padding: 12px 0 18px; }
+  .record-btn { width: 108px; height: 108px; border-radius: 50%; background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: 0 18px 36px -20px rgba(31, 90, 72, 0.42), 0 1px 2px rgba(20, 25, 22, 0.05); display: grid; place-items: center; }
+  .record-core { width: 42px; height: 42px; border-radius: 50%; background: var(--rec); box-shadow: 0 8px 18px -8px rgba(194, 74, 53, 0.55); }
+  .record-label { margin: 12px 0 0; font-size: 12.5px; color: var(--ink2); font-weight: 540; }
+
+  .composer-card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 12px 12px 10px 16px; box-shadow: 0 10px 26px -22px rgba(27, 34, 30, 0.28); }
+  .composer-card .ph { font-size: 15px; line-height: 1.45; color: #8B958E; height: 44px; }
+  .composer-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .chip-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 11px; border: 0; border-radius: 999px; background: var(--sunk); color: var(--ink2); font-size: 12px; font-weight: 620; }
+  .chip-btn svg { width: 16px; height: 16px; }
+  .send-btn { margin-left: auto; width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+  .send-btn svg { width: 18px; height: 18px; }
+
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 4px 8px; }
+  .section-head h2 { margin: 0; font-size: 14.5px; font-weight: 660; letter-spacing: -0.01em; }
+  .section-head span { font-size: 12px; color: var(--ink2); }
+  .outbox-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .outbox-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .outbox-item:last-child { border-bottom: 0; }
+  .kind-tile { width: 36px; height: 36px; border-radius: 11px; background: var(--sunk); color: var(--ink2); display: grid; place-items: center; flex: none; }
+  .kind-tile svg { width: 17px; height: 17px; }
+  .outbox-item > div { min-width: 0; }
+  .outbox-item .preview { font-size: 13.5px; font-weight: 540; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .outbox-item .meta { font-size: 11.5px; color: var(--ink2); margin-top: 2px; }
+  .state-pill { margin-left: auto; font-size: 10.5px; font-weight: 660; color: var(--warn); background: var(--warn-2); padding: 3px 8px; border-radius: 999px; flex: none; }
+  .empty-line { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px dashed var(--line); border-radius: 18px; background: color-mix(in srgb, var(--surface) 55%, transparent); color: var(--ink2); font-size: 12.5px; line-height: 1.4; }
+  .empty-line svg { width: 18px; height: 18px; }
+
+  /* ---------- Phone Review ---------- */
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; padding: 6px 2px 10px; }
+  .page-head h1 { margin: 0; font-size: 26px; font-weight: 670; letter-spacing: -0.03em; line-height: 1.1; }
+  .page-head .sub { margin-top: 4px; font-size: 12.5px; color: var(--ink2); }
+  .group-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink2); margin: 12px 2px 8px; font-weight: 540; }
+  .pill { display: inline-flex; align-items: center; font-size: 11px; font-weight: 650; padding: 3px 8px; border-radius: 999px; background: var(--sunk); color: var(--ink2); white-space: nowrap; }
+  .pill.accent { background: var(--accent-2); color: var(--accent); }
+  .pill.good { background: var(--good-2); color: var(--good); }
+  .pill.warn { background: var(--warn-2); color: var(--warn); }
+  .capture-card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px; margin-bottom: 12px; box-shadow: 0 12px 28px -24px rgba(27, 34, 30, 0.3); }
+  .capture-photo { height: 138px; border-radius: 14px; margin-bottom: 12px; background: linear-gradient(135deg, #D9E4DC, #C6D8CD 45%, #E9E1CF); position: relative; overflow: hidden; border: 1px solid var(--line); }
+  .capture-photo .board { position: absolute; left: 24px; top: 22px; right: 30px; bottom: 20px; border-radius: 8px; background: #FBFAF6; box-shadow: 0 8px 20px -10px rgba(20, 30, 25, 0.35); padding: 12px 14px; }
+  .capture-photo .line { height: 5px; border-radius: 3px; background: #B9C8BE; margin-bottom: 8px; }
+  .capture-photo .line.short { width: 42%; background: #D9C9A8; }
+  .capture-photo .line.mid { width: 74%; }
+  .proposal-text { margin: 2px 0 9px; font-size: 15px; line-height: 1.45; font-weight: 520; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .actions { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 6px; }
+  .act { height: 45px; border: 0; border-radius: 12px; background: var(--sunk); color: var(--ink); font-size: 10.5px; font-weight: 620; display: grid; justify-items: center; align-content: center; gap: 2px; }
+  .act svg { width: 17px; height: 17px; }
+  .act.primary { background: var(--accent); color: var(--on-accent); display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
+  .act.primary svg { width: 17px; height: 17px; }
+  .group-foot { display: flex; align-items: center; justify-content: space-between; padding: 2px 3px 2px; margin-bottom: 6px; }
+  .link-quiet { border: 0; background: none; padding: 4px 0; color: var(--ink2); font-size: 12px; font-weight: 520; }
+  .quiet-btn { border: 0; border-radius: 999px; padding: 6px 12px; background: var(--accent-2); color: var(--accent); font-size: 11.5px; font-weight: 650; }
+  .said { margin: 0 3px 10px; font-size: 12.5px; line-height: 1.45; color: var(--ink2); }
+
+  /* ---------- Phone Ask ---------- */
+  .space-picker { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 10px 13px; text-align: left; }
+  .space-picker .label { font-size: 9.5px; font-weight: 680; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink2); }
+  .space-picker .value { font-size: 13.5px; font-weight: 620; margin-top: 1px; }
+  .space-picker svg { margin-left: auto; width: 18px; height: 18px; color: var(--ink2); }
+  .turns { display: grid; gap: 14px; padding: 18px 0 12px; }
+  .turn-q { display: flex; justify-content: flex-end; }
+  .q-bubble { max-width: 84%; padding: 10px 14px; border-radius: 20px 20px 6px 20px; background: var(--accent); color: var(--on-accent); font-size: 14px; line-height: 1.4; font-weight: 500; }
+  .a-wrap { max-width: 92%; }
+  .a-bubble { padding: 12px 14px; border-radius: 20px 20px 20px 6px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; line-height: 1.5; box-shadow: 0 10px 26px -24px rgba(27, 34, 30, 0.4); }
+  .a-meta { display: flex; gap: 12px; align-items: center; margin: 7px 0 0 6px; font-size: 11.5px; color: var(--ink2); }
+  .a-meta button { border: 0; background: none; padding: 0; font-size: 11.5px; color: var(--ink2); text-decoration: underline; text-underline-offset: 2px; }
+  .ask-composer { flex: none; margin: 0 16px 12px; padding: 7px 7px 7px 16px; display: flex; align-items: center; gap: 7px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 14px 30px -20px rgba(27, 34, 30, 0.4); }
+  .ask-composer .ph { flex: 1; color: #8B958E; font-size: 13.5px; }
+  .round-btn { width: 38px; height: 38px; border: 0; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .round-btn svg { width: 18px; height: 18px; }
+  .round-btn.accent { background: var(--accent); color: var(--on-accent); }
+  .round-btn.ghost { background: var(--sunk); color: var(--ink); }
+
+  /* ---------- Phone Report ---------- */
+  .verdict { background: linear-gradient(140deg, #1E4C3E, #2E6957); color: #FBF8F1; border-radius: 22px; padding: 18px 18px 16px; margin: 4px 0 16px; }
+  .verdict .small { font-size: 10.5px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.72; }
+  .verdict h2 { margin: 6px 0 5px; font-size: 17px; line-height: 1.28; letter-spacing: -0.01em; font-weight: 650; }
+  .verdict p { margin: 0; font-size: 12px; line-height: 1.45; opacity: 0.78; }
+  .check-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 13px 13px 12px; margin-bottom: 10px; }
+  .check-card .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+  .check-card h3 { margin: 0; font-size: 14px; font-weight: 650; }
+  .check-card .q { margin: 2px 0 0; font-size: 11.5px; color: var(--ink2); line-height: 1.35; }
+  .weeks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .week { border-radius: 11px; padding: 7px 8px 8px; background: var(--sunk); }
+  .week .lbl { font-size: 9.5px; color: var(--ink2); font-weight: 560; }
+  .week .val { font-size: 13px; font-weight: 670; margin: 2px 0 1px; font-variant-numeric: tabular-nums; }
+  .week .tgt { font-size: 9px; color: var(--ink2); line-height: 1.25; }
+  .week.pass { background: var(--good-2); } .week.pass .val { color: var(--good); }
+  .week.fail { background: var(--bad-2); } .week.fail .val { color: var(--bad); }
+
+  /* ---------- Mac window ---------- */
+  .mac-section { margin-top: 10px; }
+  .mac-window { width: 100%; border-radius: 16px; overflow: hidden; background: var(--paper); color: var(--ink); box-shadow: 0 44px 90px -36px rgba(12, 22, 17, 0.45), 0 0 0 1px rgba(27, 34, 30, 0.09); }
+  .titlebar { height: 44px; display: flex; align-items: center; padding: 0 16px; gap: 10px; background: #EEEAE1; border-bottom: 1px solid var(--line); position: relative; }
+  .traffic { display: flex; gap: 8px; }
+  .traffic i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .traffic i:nth-child(1) { background: #ED6A5E; }
+  .traffic i:nth-child(2) { background: #F4BF4F; }
+  .traffic i:nth-child(3) { background: #61C554; }
+  .titlebar .title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12.5px; font-weight: 620; color: var(--ink2); }
+  .mac-body { display: flex; height: 720px; }
+  .sidebar { width: 228px; flex: none; background: #F2EEE6; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 14px 11px 12px; }
+  .side-brand { display: flex; align-items: center; gap: 9px; padding: 4px 8px 18px; font-size: 15px; font-weight: 660; letter-spacing: -0.015em; }
+  .side-brand .brand-mark { width: 26px; height: 26px; border-radius: 9px; font-size: 12px; }
+  .side-label { font-size: 10px; font-weight: 680; letter-spacing: 0.11em; text-transform: uppercase; color: #8A948D; padding: 10px 10px 6px; }
+  .side-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; text-align: left; font-size: 13.5px; font-weight: 520; color: var(--ink); margin-bottom: 2px; }
+  .side-item svg { width: 18px; height: 18px; color: var(--ink2); }
+  .side-item.active { background: #E2ECE5; color: var(--accent); font-weight: 640; }
+  .side-item.active svg { color: var(--accent); }
+  .side-item .count { margin-left: auto; font-size: 10.5px; font-weight: 650; background: var(--rec); color: #fff; border-radius: 999px; padding: 1px 6px; }
+  .side-bottom { margin-top: auto; display: grid; gap: 8px; }
+  .model-card { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 10px 11px; display: flex; gap: 9px; align-items: flex-start; }
+  .model-card .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-top: 4px; flex: none; }
+  .model-card strong { display: block; font-size: 12px; font-weight: 640; line-height: 1.3; }
+  .model-card span { display: block; font-size: 11px; color: var(--ink2); margin-top: 1px; }
+  .side-link { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 8px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: var(--ink2); text-align: left; }
+  .side-link svg { width: 16px; height: 16px; }
+  .mac-main { flex: 1; overflow-y: auto; padding: 28px 34px 34px; scrollbar-width: thin; }
+  .mac-view { display: none; }
+  .mac-view.active { display: block; }
+  .mac-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .mac-head h2 { margin: 0; font-size: 23px; font-weight: 660; letter-spacing: -0.025em; }
+  .mac-head p { margin: 4px 0 0; font-size: 12.5px; color: var(--ink2); }
+  .btn { height: 34px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; font-weight: 610; display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+  .btn svg { width: 15px; height: 15px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--ink2); }
+
+  .space-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .space-pill { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; font-weight: 570; color: var(--ink); }
+  .space-pill .n { font-size: 11px; color: var(--ink2); font-weight: 600; }
+  .space-pill.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .space-pill.active .n { color: rgba(250, 248, 242, 0.72); }
+
+  .space-banner { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
+  .space-banner h3 { margin: 0 0 5px; font-size: 17px; font-weight: 650; letter-spacing: -0.015em; display: flex; align-items: center; gap: 8px; }
+  .space-banner .def { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink2); max-width: 70ch; }
+  .space-banner .def b { color: var(--ink); font-weight: 600; }
+  .space-banner a { font-size: 12.5px; font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap; padding-top: 2px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 22px; align-items: start; }
+  .mem-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+  .mem-card .text { margin: 0 0 9px; font-size: 13.5px; line-height: 1.5; }
+  .mem-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .mem-chips .push { margin-left: auto; display: flex; gap: 2px; }
+  .mini-icon { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; border: 0; background: transparent; color: var(--ink2); }
+  .mini-icon svg { width: 15px; height: 15px; }
+  .side-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 15px; margin-bottom: 12px; }
+  .side-card h4 { margin: 0 0 9px; font-size: 12px; font-weight: 660; letter-spacing: -0.005em; }
+  .todo { display: flex; gap: 9px; align-items: flex-start; padding: 7px 0; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.4; }
+  .todo:first-of-type { border-top: 0; padding-top: 2px; }
+  .todo .box { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid #BFC8C1; flex: none; margin-top: 1px; }
+  .side-card .muted-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; margin-top: 6px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 11px 13px; }
+  .stat .lab { font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink2); }
+  .stat .val { margin-top: 4px; font-size: 16px; font-weight: 660; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
+  .stat .sub { margin-top: 2px; font-size: 10.5px; color: var(--ink2); }
+  .bar { height: 4px; border-radius: 2px; background: var(--sunk); overflow: hidden; margin-top: 7px; }
+  .bar i { display: block; height: 100%; width: 18%; background: var(--accent); border-radius: 2px; }
+  .ctx-grid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .ctx-list { display: grid; gap: 8px; }
+  .ctx-mem { border-radius: 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); }
+  .ctx-mem .row { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+  .ctx-mem .text { font-size: 12.5px; line-height: 1.45; }
+  .ctx-mem .row .id { margin-left: auto; font-size: 10px; color: #96A099; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .ctx-mem.dropped { border-style: dashed; opacity: 0.72; }
+  .prompt-panel { background: #F1EEE6; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .prompt-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 640; }
+  .prompt-head button { border: 1px solid var(--line); background: var(--surface); border-radius: 7px; height: 26px; padding: 0 9px; font-size: 11px; font-weight: 600; color: var(--ink2); display: inline-flex; align-items: center; gap: 5px; }
+  .prompt-head button svg { width: 12px; height: 12px; }
+  .prompt-panel pre { margin: 0; padding: 14px 16px 18px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; line-height: 1.6; color: #3C4640; max-height: 520px; overflow-y: auto; }
+  .prompt-panel .tok-hint { color: #8B958E; }
+
+  .review-grid { display: grid; grid-template-columns: 262px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .queue { display: grid; gap: 7px; }
+  .queue-item { text-align: left; border: 1px solid transparent; background: transparent; border-radius: 12px; padding: 10px 11px; display: grid; gap: 3px; }
+  .queue-item.selected { background: var(--surface); border-color: var(--line); box-shadow: 0 8px 22px -20px rgba(27,34,30,.35); }
+  .queue-item .q-top { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink2); }
+  .queue-item .q-top .pill { margin-left: auto; }
+  .queue-item .q-text { font-size: 12.5px; font-weight: 530; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .detail-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 16px; }
+  .detail-card .d-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 12px; color: var(--ink2); }
+  .detail-card .d-head strong { color: var(--ink); font-weight: 640; font-size: 12.5px; }
+  .detail-card .note { font-size: 13px; line-height: 1.5; color: var(--ink2); margin: 0 0 14px; }
+  .detail-card .proposal-box { border-top: 1px solid var(--line); padding-top: 14px; }
+  .detail-card .proposal-text { font-size: 15px; margin-bottom: 10px; }
+  .detail-actions { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+  .detail-actions .btn { height: 32px; }
+
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filter { height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 11.5px; font-weight: 600; color: var(--ink2); }
+  .filter.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .activity-day { font-size: 10.5px; font-weight: 680; letter-spacing: 0.1em; text-transform: uppercase; color: #8A948D; margin: 16px 2px 6px; }
+  .feed-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 11px; align-items: start; padding: 10px 6px; border-bottom: 1px solid var(--line); margin: 0 -6px; }
+  .feed-row:last-child { border-bottom: 0; }
+  .feed-icon { width: 30px; height: 30px; border-radius: 9px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink2); }
+  .feed-icon svg { width: 15px; height: 15px; }
+  .feed-row .what { font-size: 12.5px; line-height: 1.45; }
+  .feed-row .what strong { font-weight: 620; }
+  .feed-row .what span { color: var(--ink2); }
+  .feed-row time { font-size: 11px; color: var(--ink2); white-space: nowrap; padding-top: 2px; }
+
+  .mac-ask-wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; height: 610px; }
+  .mac-ask-turns { flex: 1; overflow-y: auto; display: grid; gap: 14px; padding: 6px 2px 16px; }
+  .mac-ask-composer { flex: none; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 7px 8px 7px 14px; }
+  .mac-ask-composer .ph { flex: 1; color: #8B958E; font-size: 13px; }
+  .mac-ask-composer .btn { height: 34px; }
+
+  .footnote { margin-top: 40px; font-size: 12px; color: var(--gallery-muted); text-align: center; line-height: 1.6; }
+  @media (max-width: 1000px) {
+    .presentation { padding: 34px 18px 70px; }
+    .phones { gap: 28px; }
+    .sidebar { width: 200px; padding: 12px 8px 10px; }
+    .mac-main { padding: 22px 22px 26px; }
+    .mac-head h2 { font-size: 21px; }
+    .review-grid { grid-template-columns: 190px minmax(0, 1fr); gap: 14px; }
+    .cols { grid-template-columns: minmax(0, 1fr) 210px; gap: 14px; }
+    .ctx-grid { grid-template-columns: 250px minmax(0, 1fr); gap: 14px; }
+    .stats { gap: 7px; }
+    .stat { padding: 9px 10px; }
+    .stat .val { font-size: 14px; }
+    .side-item { font-size: 12.5px; padding: 7px 8px; }
+    .detail-actions { flex-wrap: wrap; }
+  }
+  @media (max-width: 760px) {
+    .principles { grid-template-columns: 1fr; }
+    .cols, .ctx-grid, .review-grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .mac-body { flex-direction: column; height: auto; }
+    .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 8px; gap: 4px; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); }
+    .side-brand, .side-label, .side-bottom { display: none; }
+    .side-item { margin: 0; white-space: nowrap; width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+    <symbol id="i-review" viewBox="0 0 24 24"><path d="M4 6.5h10M4 12h10M4 17.5h6"/><path d="m15 17 2.5 2.5L21 14"/></symbol>
+    <symbol id="i-ask" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9v9a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 18.5Z"/><path d="m13 14.5 2.5 0M15.5 14.5l-1.8-1.8M15.5 14.5l-1.8 1.8"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 13.5h9l1-13.5"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10.2" r="1.6"/><path d="m4.5 17 5-4.5 3.5 3 2.5-2 4 3.5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2L8.7 5.2h6.6L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 9.5 5 5 5-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13h4l1.5 2.5h5L16 13h4"/><path d="M5.5 5h13L20 13v4.5A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5V13Z"/></symbol>
+    <symbol id="i-spaces" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5 12 12l8.5-4.5Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></symbol>
+    <symbol id="i-context" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5h6l2 2h9V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18Z"/></symbol>
+    <symbol id="i-obsidian" viewBox="0 0 24 24"><path d="m12 3 6.5 5.5L16 19H8L5.5 8.5Z"/><path d="M12 3v16M5.5 8.5 8 19M18.5 8.5 16 19"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 9a15 15 0 0 1 18 0M6.5 12.5a10 10 0 0 1 6-2.4M12 17.5h.01"/><path d="m4 4 16 16"/></symbol>
+  </defs>
+</svg>
+
+<div class="presentation">
+  <div class="kicker">Companion · UI/UX direction</div>
+  <h1>Calm by default.</h1>
+  <p class="lede">One clear action per screen. Warm paper surfaces, one pine accent, strong typographic hierarchy, system fonts. The phone app is the same PWA on iPhone and Android with native-feeling chrome; the Mac app gets a real sidebar, master–detail Review and a two-pane Context inspector. Click the phone tabs and the Mac sidebar to explore.</p>
+
+  <div class="principles">
+    <div class="principle"><strong>One primary action</strong><span>Capture, Approve, Ask, Save — each screen has one obvious thumb target, everything else recedes.</span></div>
+    <div class="principle"><strong>Quiet surfaces, clear hierarchy</strong><span>Hairline borders, soft cards, restrained color. Status is a pill, not a paragraph.</span></div>
+    <div class="principle"><strong>Platform-native chrome</strong><span>Bottom tab bar and sheet pickers on phones; sidebar + toolbar + master–detail on Mac.</span></div>
+  </div>
+
+  <!-- ======================= PHONES ======================= -->
+  <div class="phones">
+    <!-- iPhone -->
+    <div class="phone-wrap">
+      <div class="caption">iPhone<em>PWA — standalone, safe areas, thumb-first</em></div>
+      <div class="phone">
+        <div class="island"></div>
+
+        <!-- Capture -->
+        <div class="phone-screen active" data-screen="capture">
+          <div class="statusbar"><span>9:41</span><span class="status-icons"><i></i><i class="bat"></i></span></div>
+          <div class="appbar">
+            <div class="brand"><span class="brand-mark">C</span>Companion</div>
+            <span class="presence"><span class="dot"></span>At home</span>
+            <button class="outbox-trigger" data-outbox aria-label="Outbox"><svg><use href="#i-inbox"/></svg><span class="badge">2</span></button>
+            <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="phone-content">
+            <div class="action-dock">
+              <div class="action">
+                <div class="record-btn"><div class="record-core"></div></div>
+                <span class="action-label">Tap to record</span>
+              </div>
+              <div class="action">
+                <div class="camera-btn"><svg><use href="#i-camera"/></svg></div>
+                <span class="action-label">Take photo</span>
+              </div>
+            </div>
+            <div class="composer-card">
+              <div class="ph">A thought, decision, to-do… or a note for a photo</div>
+              <div class="composer-row">
+                <button class="chip-btn"><svg><use href="#i-photo"/></svg>Gallery</button>
+                <button class="send-btn" aria-label="Save"><svg><use href="#i-send"/></svg></button>
+              </div>
+            </div>
+          
+          <div class="sheet-backdrop" data-sheet-close></div>
+          <div class="outbox-sheet" data-sheet>
+            <div class="sheet-handle"></div>
+            <div class="sheet-head"><h3>Outbox · 2 waiting</h3><button data-sheet-close>Done</button></div>
+            <div class="sheet-list">
+              <div class="sheet-item"><span class="kind-tile"><svg><use href="#i-photo"/></svg></span><div><div class="preview">Photo · whiteboard from kitchen planning</div><div class="meta">9:32 · waiting for home Wi-Fi</div></div></div>
+              <div class="sheet-item"><span class="kind-tile"><svg><use href="#i-mic"/></svg></span><div><div class="preview">Call the tiler about the grout colour</div><div class="meta">9:12 · 0:07</div></div></div>
+            </div>
+          </div>
+          </div>
+          <nav class="tabbar">
+            <button class="tab active" data-phone-tab="iphone" data-target="capture"><svg><use href="#i-mic"/></svg>Capture</button>
+            <button class="tab" data-phone-tab="iphone" data-target="review"><svg><use href="#i-review"/></svg>Review<span class="tab-badge">3</span></button>
+            <button class="tab" data-phone-tab="iphone" data-target="ask"><svg><use href="#i-ask"/></svg>Ask</button>
+            <button class="tab" data-phone-tab="iphone" data-target="report"><svg><use href="#i-report"/></svg>Report</button>
+          </nav>
+          <div class="home-indicator"></div>
+        </div>
+
+        <!-- Review -->
+        <div class="phone-screen" data-screen="review">
+          <div class="statusbar"><span>9:41</span><span class="status-icons"><i></i><i class="bat"></i></span></div>
+          <div class="appbar">
+            <div class="brand"><span class="brand-mark">C</span>Companion</div>
+            <span class="presence"><span class="dot"></span>At home</span>
+            <button class="outbox-trigger" data-outbox aria-label="Outbox"><svg><use href="#i-inbox"/></svg><span class="badge">2</span></button>
+            <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="phone-content">
+            <div class="page-head">
+              <div><h1>Review</h1><div class="sub">3 items from 2 Captures</div></div>
+              <button class="icon-btn round" aria-label="Reload"><svg><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="group-meta"><span>Today, 9:32</span><span class="pill">Photo</span></div>
+            <div class="capture-card">
+              <div class="capture-photo"><div class="board"><div class="line mid"></div><div class="line"></div><div class="line short"></div><div class="line mid"></div></div></div>
+              <div class="said">Kitchen planning whiteboard — tiles matte white, grout light grey.</div>
+              <div class="proposal-text">Kitchen tiles will be matte white with light grey grout.</div>
+              <div class="chips"><span class="pill accent">Kitchen Renovation</span><span class="pill">Decision</span><span class="pill">tiles</span></div>
+              <div class="actions">
+                <button class="act primary"><svg><use href="#i-check"/></svg>Approve</button>
+                <button class="act"><svg><use href="#i-move"/></svg>Move</button>
+                <button class="act"><svg><use href="#i-edit"/></svg>Edit</button>
+                <button class="act"><svg><use href="#i-trash"/></svg>Delete</button>
+              </div>
+            </div>
+            <div class="group-foot"><button class="link-quiet">Wanted this sooner</button><button class="quiet-btn">Approve all</button></div>
+            <div class="group-meta"><span>Today, 8:14</span><span class="pill">Voice</span></div>
+            <div class="capture-card">
+              <div class="said">“Remember to call the tiler on Monday, and check the grout sample before we order.”</div>
+              <div class="proposal-text">Call the tiler on Monday.</div>
+              <div class="chips"><span class="pill accent">Kitchen Renovation</span><span class="pill">To-do</span></div>
+              <div class="actions">
+                <button class="act primary"><svg><use href="#i-check"/></svg>Approve</button>
+                <button class="act"><svg><use href="#i-move"/></svg>Move</button>
+                <button class="act"><svg><use href="#i-edit"/></svg>Edit</button>
+                <button class="act"><svg><use href="#i-trash"/></svg>Delete</button>
+              </div>
+            </div>
+          </div>
+          <nav class="tabbar">
+            <button class="tab" data-phone-tab="iphone" data-target="capture"><svg><use href="#i-mic"/></svg>Capture</button>
+            <button class="tab active" data-phone-tab="iphone" data-target="review"><svg><use href="#i-review"/></svg>Review<span class="tab-badge">3</span></button>
+            <button class="tab" data-phone-tab="iphone" data-target="ask"><svg><use href="#i-ask"/></svg>Ask</button>
+            <button class="tab" data-phone-tab="iphone" data-target="report"><svg><use href="#i-report"/></svg>Report</button>
+          </nav>
+          <div class="home-indicator"></div>
+        </div>
+
+        <!-- Ask -->
+        <div class="phone-screen" data-screen="ask">
+          <div class="statusbar"><span>9:41</span><span class="status-icons"><i></i><i class="bat"></i></span></div>
+          <div class="appbar">
+            <div class="brand"><span class="brand-mark">C</span>Companion</div>
+            <span class="presence"><span class="dot"></span>At home</span>
+            <button class="outbox-trigger" data-outbox aria-label="Outbox"><svg><use href="#i-inbox"/></svg><span class="badge">2</span></button>
+            <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="phone-content">
+            <div class="page-head">
+              <div><h1>Ask</h1><div class="sub">Answers only from the Space you pick</div></div>
+              <button class="quiet-btn">New</button>
+            </div>
+            <button class="space-picker">
+              <div><div class="label">Space</div><div class="value">Kitchen Renovation</div></div>
+              <svg><use href="#i-chevron"/></svg>
+            </button>
+            <div class="turns">
+              <div class="turn-q"><div class="q-bubble">What did we decide about the kitchen tiles?</div></div>
+              <div class="a-wrap">
+                <div class="a-bubble">You decided the kitchen tiles will be matte white with light grey grout. You also wanted the grout sample checked before ordering.</div>
+                <div class="a-meta"><button>This helped</button><span>2 Memories used</span></div>
+              </div>
+              <div class="turn-q"><div class="q-bubble">Who is calling the tiler?</div></div>
+              <div class="a-wrap">
+                <div class="a-bubble">Nothing in this Space says yet — it is an open to-do for Monday.</div>
+                <div class="a-meta"><button>This helped</button><span>1 Memory used</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="ask-composer">
+            <span class="ph">Ask this Space…</span>
+            <button class="round-btn accent" aria-label="Send"><svg><use href="#i-send"/></svg></button>
+            <button class="round-btn ghost" aria-label="Hold to talk"><svg><use href="#i-mic"/></svg></button>
+          </div>
+          <nav class="tabbar">
+            <button class="tab" data-phone-tab="iphone" data-target="capture"><svg><use href="#i-mic"/></svg>Capture</button>
+            <button class="tab" data-phone-tab="iphone" data-target="review"><svg><use href="#i-review"/></svg>Review<span class="tab-badge">3</span></button>
+            <button class="tab active" data-phone-tab="iphone" data-target="ask"><svg><use href="#i-ask"/></svg>Ask</button>
+            <button class="tab" data-phone-tab="iphone" data-target="report"><svg><use href="#i-report"/></svg>Report</button>
+          </nav>
+          <div class="home-indicator"></div>
+        </div>
+
+        <!-- Report -->
+        <div class="phone-screen" data-screen="report">
+          <div class="statusbar"><span>9:41</span><span class="status-icons"><i></i><i class="bat"></i></span></div>
+          <div class="appbar">
+            <div class="brand"><span class="brand-mark">C</span>Companion</div>
+            <span class="presence"><span class="dot"></span>At home</span>
+            <button class="outbox-trigger" data-outbox aria-label="Outbox"><svg><use href="#i-inbox"/></svg><span class="badge">2</span></button>
+            <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="phone-content">
+            <div class="page-head">
+              <div><h1>Report</h1><div class="sub">14 days · started 16 Dec</div></div>
+              <button class="icon-btn round" aria-label="Reload"><svg><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="verdict">
+              <div class="small">Day 6 of 14</div>
+              <h2>On track for an MVP. Keep capturing once a day.</h2>
+              <p>Habit and Payoff are passing; Filing needs one more reviewed item.</p>
+            </div>
+            <div class="check-card">
+              <div class="head"><div><h3>Habit</h3><p class="q">Do I capture every day when it costs one tap?</p></div></div>
+              <div class="weeks">
+                <div class="week pass"><div class="lbl">Week 1</div><div class="val">6 of 7</div><div class="tgt">5 of 7 is on track</div></div>
+                <div class="week"><div class="lbl">Week 2</div><div class="val">—</div><div class="tgt">5 of 7 is on track</div></div>
+                <div class="week pass"><div class="lbl">Overall</div><div class="val">6 of 14</div><div class="tgt">at least 10 of 14 days</div></div>
+              </div>
+            </div>
+            <div class="check-card">
+              <div class="head"><div><h3>Filing</h3><p class="q">Does the local model file my Captures well enough?</p></div></div>
+              <div class="weeks">
+                <div class="week pass"><div class="lbl">Week 1</div><div class="val">0.86</div><div class="tgt">at least 0.8</div></div>
+                <div class="week"><div class="lbl">Week 2</div><div class="val">—</div><div class="tgt">at least 0.8</div></div>
+                <div class="week pass"><div class="lbl">Overall</div><div class="val">0.86</div><div class="tgt">at least 0.8</div></div>
+              </div>
+            </div>
+            <div class="check-card">
+              <div class="head"><div><h3>Payoff</h3><p class="q">Did answers bring back something I'd forgotten?</p></div></div>
+              <div class="weeks">
+                <div class="week pass"><div class="lbl">Week 1</div><div class="val">4 helped</div><div class="tgt">at least 3</div></div>
+                <div class="week"><div class="lbl">Week 2</div><div class="val">—</div><div class="tgt">at least 3</div></div>
+                <div class="week pass"><div class="lbl">Overall</div><div class="val">4</div><div class="tgt">at least 3 each week</div></div>
+              </div>
+            </div>
+          </div>
+          <nav class="tabbar">
+            <button class="tab" data-phone-tab="iphone" data-target="capture"><svg><use href="#i-mic"/></svg>Capture</button>
+            <button class="tab" data-phone-tab="iphone" data-target="review"><svg><use href="#i-review"/></svg>Review<span class="tab-badge">3</span></button>
+            <button class="tab" data-phone-tab="iphone" data-target="ask"><svg><use href="#i-ask"/></svg>Ask</button>
+            <button class="tab active" data-phone-tab="iphone" data-target="report"><svg><use href="#i-report"/></svg>Report</button>
+          </nav>
+          <div class="home-indicator"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Android -->
+    <div class="phone-wrap">
+      <div class="caption">Android<em>Same PWA in the WebView wrapper — edge-to-edge system bars</em></div>
+      <div class="phone android">
+        <!-- Capture -->
+        <div class="phone-screen active" data-screen="capture">
+          <div class="statusbar"><span>9:41</span><span class="status-icons"><i></i><i class="bat"></i></span></div>
+          <div class="appbar">
+            <div class="brand"><span class="brand-mark">C</span>Companion</div>
+            <span class="presence"><span class="dot"></span>At home</span>
+            <button class="outbox-trigger" data-outbox aria-label="Outbox"><svg><use href="#i-inbox"/></svg><span class="badge">2</span></button>
+            <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="phone-content">
+            <div class="action-dock">
+              <div class="action">
+                <div class="record-btn"><div class="record-core"></div></div>
+                <span class="action-label">Tap to record</span>
+              </div>
+              <div class="action">
+                <div class="camera-btn"><svg><use href="#i-camera"/></svg></div>
+                <span class="action-label">Take photo</span>
+              </div>
+            </div>
+            <div class="composer-card">
+              <div class="ph">A thought, decision, to-do… or a note for a photo</div>
+              <div class="composer-row">
+                <button class="chip-btn"><svg><use href="#i-photo"/></svg>Gallery</button>
+                <button class="send-btn" aria-label="Save"><svg><use href="#i-send"/></svg></button>
+              </div>
+            </div>
+          
+          <div class="sheet-backdrop" data-sheet-close></div>
+          <div class="outbox-sheet" data-sheet>
+            <div class="sheet-handle"></div>
+            <div class="sheet-head"><h3>Outbox · 2 waiting</h3><button data-sheet-close>Done</button></div>
+            <div class="sheet-list">
+              <div class="sheet-item"><span class="kind-tile"><svg><use href="#i-photo"/></svg></span><div><div class="preview">Photo · whiteboard from kitchen planning</div><div class="meta">9:32 · waiting for home Wi-Fi</div></div></div>
+              <div class="sheet-item"><span class="kind-tile"><svg><use href="#i-mic"/></svg></span><div><div class="preview">Call the tiler about the grout colour</div><div class="meta">9:12 · 0:07</div></div></div>
+            </div>
+          </div>
+          </div>
+          <nav class="tabbar">
+            <button class="tab active" data-phone-tab="android" data-target="capture"><svg><use href="#i-mic"/></svg>Capture</button>
+            <button class="tab" data-phone-tab="android" data-target="review"><svg><use href="#i-review"/></svg>Review<span class="tab-badge">3</span></button>
+            <button class="tab" data-phone-tab="android" data-target="ask"><svg><use href="#i-ask"/></svg>Ask</button>
+            <button class="tab" data-phone-tab="android" data-target="report"><svg><use href="#i-report"/></svg>Report</button>
+          </nav>
+          <div class="android-nav"><span></span></div>
+        </div>
+
+        <!-- Review -->
+        <div class="phone-screen" data-screen="review">
+          <div class="statusbar"><span>9:41</span><span class="status-icons"><i></i><i class="bat"></i></span></div>
+          <div class="appbar">
+            <div class="brand"><span class="brand-mark">C</span>Companion</div>
+            <span class="presence"><span class="dot"></span>At home</span>
+            <button class="outbox-trigger" data-outbox aria-label="Outbox"><svg><use href="#i-inbox"/></svg><span class="badge">2</span></button>
+            <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="phone-content">
+            <div class="page-head">
+              <div><h1>Review</h1><div class="sub">3 items from 2 Captures</div></div>
+              <button class="icon-btn round" aria-label="Reload"><svg><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="group-meta"><span>Today, 9:32</span><span class="pill">Photo</span></div>
+            <div class="capture-card">
+              <div class="capture-photo"><div class="board"><div class="line mid"></div><div class="line"></div><div class="line short"></div></div></div>
+              <div class="said">Kitchen planning whiteboard — tiles matte white, grout light grey.</div>
+              <div class="proposal-text">Kitchen tiles will be matte white with light grey grout.</div>
+              <div class="chips"><span class="pill accent">Kitchen Renovation</span><span class="pill">Decision</span></div>
+              <div class="actions">
+                <button class="act primary"><svg><use href="#i-check"/></svg>Approve</button>
+                <button class="act"><svg><use href="#i-move"/></svg>Move</button>
+                <button class="act"><svg><use href="#i-edit"/></svg>Edit</button>
+                <button class="act"><svg><use href="#i-trash"/></svg>Delete</button>
+              </div>
+            </div>
+          </div>
+          <nav class="tabbar">
+            <button class="tab" data-phone-tab="android" data-target="capture"><svg><use href="#i-mic"/></svg>Capture</button>
+            <button class="tab active" data-phone-tab="android" data-target="review"><svg><use href="#i-review"/></svg>Review<span class="tab-badge">3</span></button>
+            <button class="tab" data-phone-tab="android" data-target="ask"><svg><use href="#i-ask"/></svg>Ask</button>
+            <button class="tab" data-phone-tab="android" data-target="report"><svg><use href="#i-report"/></svg>Report</button>
+          </nav>
+          <div class="android-nav"><span></span></div>
+        </div>
+
+        <!-- Ask -->
+        <div class="phone-screen" data-screen="ask">
+          <div class="statusbar"><span>9:41</span><span class="status-icons"><i></i><i class="bat"></i></span></div>
+          <div class="appbar">
+            <div class="brand"><span class="brand-mark">C</span>Companion</div>
+            <span class="presence"><span class="dot"></span>At home</span>
+            <button class="outbox-trigger" data-outbox aria-label="Outbox"><svg><use href="#i-inbox"/></svg><span class="badge">2</span></button>
+            <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="phone-content">
+            <div class="page-head">
+              <div><h1>Ask</h1><div class="sub">Answers only from the Space you pick</div></div>
+              <button class="quiet-btn">New</button>
+            </div>
+            <button class="space-picker">
+              <div><div class="label">Space</div><div class="value">Kitchen Renovation</div></div>
+              <svg><use href="#i-chevron"/></svg>
+            </button>
+            <div class="turns">
+              <div class="turn-q"><div class="q-bubble">What did we decide about the kitchen tiles?</div></div>
+              <div class="a-wrap">
+                <div class="a-bubble">You decided the kitchen tiles will be matte white with light grey grout.</div>
+                <div class="a-meta"><button>This helped</button><span>2 Memories used</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="ask-composer">
+            <span class="ph">Ask this Space…</span>
+            <button class="round-btn accent" aria-label="Send"><svg><use href="#i-send"/></svg></button>
+            <button class="round-btn ghost" aria-label="Hold to talk"><svg><use href="#i-mic"/></svg></button>
+          </div>
+          <nav class="tabbar">
+            <button class="tab" data-phone-tab="android" data-target="capture"><svg><use href="#i-mic"/></svg>Capture</button>
+            <button class="tab" data-phone-tab="android" data-target="review"><svg><use href="#i-review"/></svg>Review<span class="tab-badge">3</span></button>
+            <button class="tab active" data-phone-tab="android" data-target="ask"><svg><use href="#i-ask"/></svg>Ask</button>
+            <button class="tab" data-phone-tab="android" data-target="report"><svg><use href="#i-report"/></svg>Report</button>
+          </nav>
+          <div class="android-nav"><span></span></div>
+        </div>
+
+        <!-- Report -->
+        <div class="phone-screen" data-screen="report">
+          <div class="statusbar"><span>9:41</span><span class="status-icons"><i></i><i class="bat"></i></span></div>
+          <div class="appbar">
+            <div class="brand"><span class="brand-mark">C</span>Companion</div>
+            <span class="presence"><span class="dot"></span>At home</span>
+            <button class="outbox-trigger" data-outbox aria-label="Outbox"><svg><use href="#i-inbox"/></svg><span class="badge">2</span></button>
+            <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="phone-content">
+            <div class="page-head">
+              <div><h1>Report</h1><div class="sub">14 days · started 16 Dec</div></div>
+              <button class="icon-btn round" aria-label="Reload"><svg><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="verdict">
+              <div class="small">Day 6 of 14</div>
+              <h2>On track for an MVP. Keep capturing once a day.</h2>
+              <p>Habit and Payoff are passing; Filing needs one more reviewed item.</p>
+            </div>
+            <div class="check-card">
+              <div class="head"><div><h3>Habit</h3><p class="q">Do I capture every day when it costs one tap?</p></div></div>
+              <div class="weeks">
+                <div class="week pass"><div class="lbl">Week 1</div><div class="val">6 of 7</div><div class="tgt">5 of 7 is on track</div></div>
+                <div class="week"><div class="lbl">Week 2</div><div class="val">—</div><div class="tgt">5 of 7 is on track</div></div>
+                <div class="week pass"><div class="lbl">Overall</div><div class="val">6 of 14</div><div class="tgt">at least 10 of 14 days</div></div>
+              </div>
+            </div>
+          </div>
+          <nav class="tabbar">
+            <button class="tab" data-phone-tab="android" data-target="capture"><svg><use href="#i-mic"/></svg>Capture</button>
+            <button class="tab" data-phone-tab="android" data-target="review"><svg><use href="#i-review"/></svg>Review<span class="tab-badge">3</span></button>
+            <button class="tab" data-phone-tab="android" data-target="ask"><svg><use href="#i-ask"/></svg>Ask</button>
+            <button class="tab active" data-phone-tab="android" data-target="report"><svg><use href="#i-report"/></svg>Report</button>
+          </nav>
+          <div class="android-nav"><span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= MAC ======================= -->
+  <div class="mac-section">
+    <div class="caption">Mac<em>Native sidebar window · master–detail · two-pane inspector · click the sidebar</em></div>
+    <div class="mac-window">
+      <div class="titlebar">
+        <div class="traffic"><i></i><i></i><i></i></div>
+        <div class="title">Companion</div>
+      </div>
+      <div class="mac-body">
+        <aside class="sidebar">
+          <div class="side-brand"><span class="brand-mark">C</span>Companion</div>
+          <button class="side-item active" data-mac-tab="review"><svg><use href="#i-inbox"/></svg>Review<span class="count">3</span></button>
+          <button class="side-item" data-mac-tab="spaces"><svg><use href="#i-spaces"/></svg>Spaces</button>
+          <button class="side-item" data-mac-tab="context"><svg><use href="#i-context"/></svg>Context</button>
+          <button class="side-item" data-mac-tab="activity"><svg><use href="#i-activity"/></svg>Activity</button>
+          <div class="side-label">Ask</div>
+          <button class="side-item" data-mac-tab="ask"><svg><use href="#i-ask"/></svg>Ask a Space</button>
+          <button class="side-item" data-mac-tab="report"><svg><use href="#i-report"/></svg>Report</button>
+          <div class="side-bottom">
+            <div class="model-card"><span class="dot"></span><div><strong>oMLX · Qwen3.5-9B-4bit</strong><span>Base up · model ready</span></div></div>
+            <button class="side-link"><svg><use href="#i-obsidian"/></svg>Open in Obsidian</button>
+            <button class="side-link"><svg><use href="#i-folder"/></svg>Library folder</button>
+          </div>
+        </aside>
+
+        <main class="mac-main">
+          <!-- Review -->
+          <section class="mac-view active" data-mac-view="review">
+            <div class="mac-head">
+              <div><h2>Review</h2><p>3 items from 2 Captures since the last review</p></div>
+              <button class="btn ghost">Reload</button>
+            </div>
+            <div class="review-grid">
+              <div class="queue">
+                <button class="queue-item selected">
+                  <span class="q-top">Today, 9:32 <span class="pill">Photo</span></span>
+                  <span class="q-text">Kitchen planning whiteboard — tiles matte white, grout light grey.</span>
+                </button>
+                <button class="queue-item">
+                  <span class="q-top">Today, 8:14 <span class="pill">Voice</span></span>
+                  <span class="q-text">Remember to call the tiler on Monday, and check the grout sample…</span>
+                </button>
+                <button class="queue-item">
+                  <span class="q-top">Yesterday, 18:40 <span class="pill">Typed</span></span>
+                  <span class="q-text">Maybe ask Anna about the cabinet handles.</span>
+                </button>
+              </div>
+              <div class="detail-card">
+                <div class="d-head"><strong>Today, 9:32</strong><span class="pill">Photo</span><span class="pill">en</span></div>
+                <div class="capture-photo" style="height:180px;margin-bottom:14px"><div class="board"><div class="line mid"></div><div class="line"></div><div class="line short"></div><div class="line mid"></div><div class="line short"></div></div></div>
+                <p class="note">Note: Kitchen planning whiteboard — tiles matte white, grout light grey.</p>
+                <div class="proposal-box">
+                  <div class="chips"><span class="pill accent">Kitchen Renovation</span><span class="pill">Decision</span><span class="pill">importance 2</span><span class="pill">things: tiles, grout</span></div>
+                  <div class="proposal-text">Kitchen tiles will be matte white with light grey grout.</div>
+                  <div class="detail-actions">
+                    <button class="btn primary"><svg><use href="#i-check"/></svg>Approve</button>
+                    <button class="btn">Move</button>
+                    <button class="btn">Edit</button>
+                    <button class="btn ghost">Delete</button>
+                    <span style="flex:1"></span>
+                    <button class="link-quiet">Wanted this sooner</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Spaces -->
+          <section class="mac-view" data-mac-view="spaces">
+            <div class="mac-head">
+              <div><h2>Spaces</h2><p>Browse and curate what the Library holds</p></div>
+              <button class="btn primary"><svg><use href="#i-plus"/></svg>New Memory</button>
+            </div>
+            <div class="space-pills">
+              <button class="space-pill active">Kitchen Renovation <span class="n">4</span></button>
+              <button class="space-pill">Health <span class="n">3</span></button>
+              <button class="space-pill">Projects <span class="n">2</span></button>
+              <button class="space-pill">Travel <span class="n">1</span></button>
+              <button class="space-pill">Taxes <span class="n">0</span></button>
+              <button class="space-pill">Unsure <span class="n">1</span></button>
+            </div>
+            <div class="space-banner">
+              <div>
+                <h3>Kitchen Renovation <span class="pill accent">Project</span></h3>
+                <p class="def"><b>In:</b> plans, costs and trades for the kitchen &nbsp;·&nbsp; <b>Out:</b> other rooms. &nbsp;·&nbsp; 2 open To-dos</p>
+              </div>
+              <a href="#">View model context →</a>
+            </div>
+            <div class="cols">
+              <div>
+                <div class="mem-card">
+                  <p class="text">Kitchen tiles will be matte white with light grey grout.</p>
+                  <div class="mem-chips"><span class="pill accent">Decision</span><span class="pill">10 Dec</span><span class="pill">tiles, grout</span><span class="pill">importance 2</span><span class="push"><button class="mini-icon"><svg><use href="#i-edit"/></svg></button><button class="mini-icon"><svg><use href="#i-trash"/></svg></button></span></div>
+                </div>
+                <div class="mem-card">
+                  <p class="text">Call the tiler on Monday.</p>
+                  <div class="mem-chips"><span class="pill accent">To-do</span><span class="pill">8 Dec</span><span class="pill">tiler</span><span class="push"><button class="mini-icon"><svg><use href="#i-edit"/></svg></button><button class="mini-icon"><svg><use href="#i-trash"/></svg></button></span></div>
+                </div>
+                <div class="mem-card">
+                  <p class="text">Maybe ask Anna about the cabinet handles before ordering.</p>
+                  <div class="mem-chips"><span class="pill accent">Idea</span><span class="pill">7 Dec</span><span class="pill">Anna, handles</span><span class="pill">importance 1</span><span class="push"><button class="mini-icon"><svg><use href="#i-edit"/></svg></button><button class="mini-icon"><svg><use href="#i-trash"/></svg></button></span></div>
+                </div>
+              </div>
+              <aside>
+                <div class="side-card">
+                  <h4>To-dos</h4>
+                  <div class="todo"><span class="box"></span><span>Call the tiler on Monday</span></div>
+                  <div class="todo"><span class="box"></span><span>Check the grout sample before ordering</span></div>
+                </div>
+                <div class="side-card">
+                  <h4>Obsidian</h4>
+                  <p style="margin:0;font-size:12px;line-height:1.5;color:var(--ink2)">This Space's index note links every Memory for Graph view.</p>
+                  <a class="muted-link" href="#"><svg style="width:14px;height:14px"><use href="#i-obsidian"/></svg>Open in Obsidian</a>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- Context -->
+          <section class="mac-view" data-mac-view="context">
+            <div class="mac-head">
+              <div><h2>Context</h2><p>What the model actually receives for one Space</p></div>
+              <button class="btn">Kitchen Renovation <svg style="width:13px;height:13px"><use href="#i-chevron"/></svg></button>
+            </div>
+            <div class="stats">
+              <div class="stat"><div class="lab">Model</div><div class="val" style="font-size:13.5px">Qwen3.5-9B-4bit</div><div class="sub">oMLX · local</div></div>
+              <div class="stat"><div class="lab">Memories sent</div><div class="val">4 / 4</div><div class="sub">none dropped</div></div>
+              <div class="stat"><div class="lab">Prompt size</div><div class="val">≈ 512 tokens</div><div class="bar"><i></i></div><div class="sub">3% of 16,000 num_ctx</div></div>
+              <div class="stat"><div class="lab">Truncated</div><div class="val">No</div><div class="sub">every Memory fits</div></div>
+            </div>
+            <div class="ctx-grid">
+              <div class="ctx-list">
+                <div class="ctx-mem"><div class="row"><span class="pill good">Sent</span><span class="pill">Decision</span><span class="id">m-c1-1</span></div><div class="text">Kitchen tiles will be matte white with light grey grout.</div></div>
+                <div class="ctx-mem"><div class="row"><span class="pill good">Sent</span><span class="pill">Idea</span><span class="id">m-c2-1</span></div><div class="text">Maybe ask Anna about the cabinet handles before ordering.</div></div>
+                <div class="ctx-mem"><div class="row"><span class="pill good">Sent</span><span class="pill">Fact</span><span class="id">m-c3-1</span></div><div class="text">The grout sample is in the kitchen drawer.</div></div>
+                <div class="ctx-mem"><div class="row"><span class="pill good">Sent</span><span class="pill">Decision</span><span class="id">m-c4-1</span></div><div class="text">Tiles are ordered for the second week of January.</div></div>
+              </div>
+              <div class="prompt-panel">
+                <div class="prompt-head"><span>Prompt the model receives</span><button><svg><use href="#i-copy"/></svg>Copy</button></div>
+                <pre>You answer my questions about one Space of my personal notes: Kitchen Renovation.
+
+Rules:
+- Answer only from the Memories listed below. Do not use outside knowledge.
+- If the Memories do not cover the question, say so plainly in one sentence. Never invent an answer.
+- Answer in the language of my question, even when the Memories are in another language.
+- Keep the answer short enough to be spoken aloud: two or three sentences.
+- In memory_ids, list the ids of the Memories you used. Use [] if none.
+- In language, give the ISO 639-1 code of my question's language (for example en or de).
+
+Memories in this Space, oldest first, with their dates:
+[m-c1-1] 2026-12-08 (decision): Kitchen tiles will be matte white with light grey grout.
+[m-c2-1] 2026-12-07 (idea): Maybe ask Anna about the cabinet handles before ordering.
+[m-c3-1] 2026-12-06 (fact): The grout sample is in the kitchen drawer.
+[m-c4-1] 2026-12-05 (decision): Tiles are ordered for the second week of January.</pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- Activity -->
+          <section class="mac-view" data-mac-view="activity">
+            <div class="mac-head">
+              <div><h2>Activity</h2><p>0 Captures waiting · model loaded · 47 events total</p></div>
+              <button class="btn ghost">Reload</button>
+            </div>
+            <div class="filters">
+              <button class="filter active">Everything</button>
+              <button class="filter">Captures</button>
+              <button class="filter">Model &amp; review</button>
+              <button class="filter">Asks</button>
+              <button class="filter">Curation</button>
+            </div>
+            <div class="activity-day">Today</div>
+            <div class="feed-row">
+              <span class="feed-icon"><svg><use href="#i-spaces"/></svg></span>
+              <div class="what"><strong>Memory edited</strong> <span>· Kitchen Renovation · text updated</span></div>
+              <time>9:44</time>
+            </div>
+            <div class="feed-row">
+              <span class="feed-icon"><svg><use href="#i-ask"/></svg></span>
+              <div class="what"><strong>Ask</strong> <span>· Kitchen Renovation · phone / spoken · en</span></div>
+              <time>9:41</time>
+            </div>
+            <div class="feed-row">
+              <span class="feed-icon"><svg><use href="#i-review"/></svg></span>
+              <div class="what"><strong>Model proposed</strong> <span>· a decision for Kitchen Renovation</span></div>
+              <time>9:37</time>
+            </div>
+            <div class="activity-day">Yesterday</div>
+            <div class="feed-row">
+              <span class="feed-icon"><svg><use href="#i-inbox"/></svg></span>
+              <div class="what"><strong>Capture processed</strong> <span>· 2 items proposed in 38s</span></div>
+              <time>18:42</time>
+            </div>
+            <div class="feed-row">
+              <span class="feed-icon"><svg><use href="#i-mic"/></svg></span>
+              <div class="what"><strong>Capture received</strong> <span>· voice</span></div>
+              <time>18:40</time>
+            </div>
+          </section>
+
+          <!-- Ask -->
+          <section class="mac-view" data-mac-view="ask">
+            <div class="mac-head">
+              <div><h2>Ask</h2><p>Answers come only from one Space's Memories</p></div>
+              <button class="btn">Kitchen Renovation <svg style="width:13px;height:13px"><use href="#i-chevron"/></svg></button>
+            </div>
+            <div class="mac-ask-wrap">
+              <div class="mac-ask-turns">
+                <div class="turn-q"><div class="q-bubble">What did we decide about the kitchen tiles?</div></div>
+                <div class="a-wrap">
+                  <div class="a-bubble">You decided the kitchen tiles will be matte white with light grey grout. You also wanted the grout sample checked before ordering.</div>
+                  <div class="a-meta"><button>This helped</button><span>2 Memories used</span></div>
+                </div>
+                <div class="turn-q"><div class="q-bubble">Who is calling the tiler?</div></div>
+                <div class="a-wrap">
+                  <div class="a-bubble">Nothing in this Space says yet — it is an open to-do for Monday.</div>
+                  <div class="a-meta"><button>This helped</button><span>1 Memory used</span></div>
+                </div>
+              </div>
+              <div class="mac-ask-composer">
+                <span class="ph">Ask this Space…</span>
+                <button class="btn primary">Send</button>
+                <button class="btn">Hold to talk</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Report -->
+          <section class="mac-view" data-mac-view="report">
+            <div class="mac-head">
+              <div><h2>Report</h2><p>The 14-day test: 16 Dec – 29 Dec</p></div>
+              <button class="btn">Show</button>
+            </div>
+            <div class="verdict" style="max-width:760px">
+              <div class="small">Day 6 of 14</div>
+              <h2>On track for an MVP. Keep capturing once a day.</h2>
+              <p>Habit and Payoff are passing; Filing needs one more reviewed item.</p>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;max-width:980px">
+              <div class="check-card"><div class="head"><div><h3>Habit</h3><p class="q">Do I capture every day when it costs one tap?</p></div></div><div class="weeks"><div class="week pass"><div class="lbl">Week 1</div><div class="val">6 of 7</div><div class="tgt">5 of 7 is on track</div></div><div class="week"><div class="lbl">Week 2</div><div class="val">—</div><div class="tgt">5 of 7 is on track</div></div><div class="week pass"><div class="lbl">Overall</div><div class="val">6 of 14</div><div class="tgt">at least 10 of 14 days</div></div></div></div>
+              <div class="check-card"><div class="head"><div><h3>Filing</h3><p class="q">Does the local model file my Captures well enough?</p></div></div><div class="weeks"><div class="week pass"><div class="lbl">Week 1</div><div class="val">0.86</div><div class="tgt">at least 0.8</div></div><div class="week"><div class="lbl">Week 2</div><div class="val">—</div><div class="tgt">at least 0.8</div></div><div class="week pass"><div class="lbl">Overall</div><div class="val">0.86</div><div class="tgt">at least 0.8</div></div></div></div>
+              <div class="check-card"><div class="head"><div><h3>Payoff</h3><p class="q">Did answers bring back something I'd forgotten?</p></div></div><div class="weeks"><div class="week pass"><div class="lbl">Week 1</div><div class="val">4 helped</div><div class="tgt">at least 3</div></div><div class="week"><div class="lbl">Week 2</div><div class="val">—</div><div class="tgt">at least 3</div></div><div class="week pass"><div class="lbl">Overall</div><div class="val">4</div><div class="tgt">at least 3 each week</div></div></div></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <p class="footnote">Design tokens: warm paper #F7F4EE · surface #FFFEFA · ink #1B221E · muted #5F6B64 · pine #1F5A48 · soft pine #E3EFE9 · clay #C24A35. Same tokens in dark mode. System font, 17px body on phones, 13.5–15px on Mac, 44px touch targets, hairline borders, restrained shadows.</p>
+</div>
+
+<script>
+  function showPhone(device, screen) {
+    document.querySelectorAll('.phone-screen').forEach(function (el) {
+      var wrap = el.closest('.phone');
+      var isAndroid = wrap && wrap.classList.contains('android');
+      var matchesDevice = (device === 'android') === !!isAndroid && (device === 'android' || !isAndroid);
+      if (!matchesDevice) return;
+      el.classList.toggle('active', el.dataset.screen === screen);
+    });
+    document.querySelectorAll('[data-phone-tab="' + device + '"]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.target === screen && btn.closest('.phone-screen').classList.contains('active'));
+    });
+  }
+  document.querySelectorAll('[data-phone-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      showPhone(btn.dataset.phoneTab, btn.dataset.target);
+    });
+  });
+
+  document.querySelectorAll('.space-pill').forEach(function (pill) {
+    pill.addEventListener('click', function () {
+      pill.parentElement.querySelectorAll('.space-pill').forEach(function (p) { p.classList.remove('active'); });
+      pill.classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('.filter').forEach(function (f) {
+    f.addEventListener('click', function () {
+      f.parentElement.querySelectorAll('.filter').forEach(function (x) { x.classList.remove('active'); });
+      f.classList.add('active');
+    });
+  });
+
+  function showMac(view) {
+    document.querySelectorAll('.mac-view').forEach(function (el) {
+      el.classList.toggle('active', el.dataset.macView === view);
+    });
+    document.querySelectorAll('[data-mac-tab]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.macTab === view);
+    });
+  }
+  document.querySelectorAll('[data-mac-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () { showMac(btn.dataset.macTab); });
+  });
+
+
+  document.querySelectorAll('[data-outbox]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var screen = btn.closest('.phone-screen');
+      screen.querySelector('[data-sheet]').classList.add('open');
+      screen.querySelector('.sheet-backdrop').classList.add('open');
+    });
+  });
+  document.querySelectorAll('[data-sheet-close]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      var screen = el.closest('.phone-screen');
+      screen.querySelector('[data-sheet]').classList.remove('open');
+      screen.querySelector('.sheet-backdrop').classList.remove('open');
+    });
+  });
+
+  // Keep each phone's active tab indicator in sync with the screen actually shown.
+  document.querySelectorAll('.phone').forEach(function (phone) {
+    var device = phone.classList.contains('android') ? 'android' : 'iphone';
+    var activeScreen = phone.querySelector('.phone-screen.active');
+    if (activeScreen) showPhone(device, activeScreen.dataset.screen);
+  });
+</script>
+</body>
+</html>

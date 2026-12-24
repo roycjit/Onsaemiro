@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report · Companion</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 0.85rem; color: var(--muted); font-weight: 600; background: var(--sunk); }
+  td .q { font-size: 0.85rem; color: var(--muted); }
+  .pass, .fail { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 1px 8px; border-radius: 10px; margin-left: 6px; }
+  .pass { background: var(--good-bg); color: var(--good); }
+  .fail { background: var(--bad-bg); color: var(--bad); }
+  .threshold { font-size: 0.8rem; color: var(--muted); }
+  #verdict { font-size: 1.05rem; }
+</style>
+</head>
+<body>
+<header class="top"><h1>Companion</h1>
+  <nav><a href="/review">Review</a><a href="/todos">To-dos</a><a href="/spaces">Spaces</a><a href="/context">Context</a><a href="/activity">Activity</a><a href="/ask">Ask</a><a href="/search">Search</a><a href="/research">Research</a><a href="/sources">Sources</a><a href="/consolidate">Consolidate</a><a href="/assistants">Assistants</a><a href="/trust">Trust</a><a href="/report" aria-current="page">Report</a></nav>
+</header>
+<main>
+  <form class="row" id="start-form">
+    <label for="start">Day 1</label>
+    <input type="date" id="start">
+    <button>Show</button>
+    <span class="spacer"></span>
+    <span class="muted small" id="window"></span>
+  </form>
+  <p class="status" id="status"></p>
+  <table>
+    <thead><tr><th>Check</th><th>Week 1</th><th>Week 2</th><th>14 days</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <section class="card"><h2>Verdict</h2><p id="verdict" class="muted">—</p></section>
+</main>
+<script src="/common.js"></script>
+<script>
+const startEl = document.getElementById("start");
+const statusEl = document.getElementById("status");
+
+function cell(r) {
+  return `${Companion.esc(r.display)}<span class="${r.pass ? "pass" : "fail"}">${r.pass ? "pass" : "fail"}</span>
+    <div class="threshold">${Companion.esc(r.threshold)}</div>`;
+}
+
+async function load() {
+  const qs = startEl.value ? `?start=${startEl.value}` : "";
+  try {
+    const r = await Companion.api("/api/report" + qs);
+    startEl.value = r.start;
+    document.getElementById("window").textContent = `${r.start} to ${r.end}`;
+    document.getElementById("rows").innerHTML = r.checks.map((c) => `<tr>
+      <td><strong>${Companion.esc(c.name)}</strong><div class="q">${Companion.esc(c.question)}</div></td>
+      <td>${cell(c.weeks[0])}</td><td>${cell(c.weeks[1])}</td><td>${cell(c.overall)}</td></tr>`).join("");
+    document.getElementById("verdict").textContent = r.verdict.text;
+    Companion.status(statusEl, "");
+  } catch (e) {
+    if (e.message !== "token") Companion.status(statusEl, e.message, "error");
+  }
+}
+
+document.getElementById("start-form").addEventListener("submit", (e) => { e.preventDefault(); load(); });
+Companion.mountTokenBar(load);
+load();
+</script>
+</body>
+</html>

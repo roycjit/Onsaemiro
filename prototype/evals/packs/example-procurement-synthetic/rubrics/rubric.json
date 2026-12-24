@@ -1,0 +1,37 @@
+{
+  "schema_version": "0.1",
+  "rubrics": {
+    "procurement_handoff": {
+      "criteria": {
+        "groundedness": {
+          "weight": 0.3,
+          "description": "Claims cite the contract source and do not invent terms."
+        },
+        "critical_items": {
+          "weight": 0.35,
+          "description": "Required obligations, dates, rates and SLAs are present."
+        },
+        "correctness": {
+          "weight": 0.2,
+          "description": "Dates, amounts, units and parties are accurate."
+        },
+        "actionability": {
+          "weight": 0.15,
+          "description": "Operations can act on the handoff brief/checklist."
+        }
+      },
+      "strict_pass": {
+        "contract": true,
+        "judge_threshold": 0.75
+      },
+      "failure_taxonomy": [
+        "missed_obligation",
+        "wrong_date",
+        "wrong_amount_or_unit",
+        "wrong_version",
+        "unsupported_claim",
+        "unclear_action"
+      ]
+    }
+  }
+}

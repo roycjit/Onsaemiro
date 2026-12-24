@@ -1,0 +1,16 @@
+Companion
+Copyright 2026 Companion contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components:
+
+- Python dependencies listed in prototype/requirements.txt (FastAPI, uvicorn,
+  httpx, PyYAML, python-multipart, cryptography, faster-whisper, PyAV,
+  piper-tts, kokoro-onnx, pytest and their transitive dependencies) are used
+  under their respective licenses.
+- macapp/tunnel uses tailscale.com/tsnet (BSD-3-Clause) and Go dependencies
+  listed in macapp/tunnel/go.mod.
+- Model weights and voices (for example Qwen, Whisper, Piper and Kokoro) are
+  not bundled with this repository. They have their own licenses and are
+  downloaded separately by the user.

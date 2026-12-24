@@ -1,0 +1,15 @@
+# The Base service and its models. Install into a virtual environment:
+#   python -m venv .venv && .venv\Scripts\python -m pip install -r requirements.txt
+fastapi
+uvicorn
+python-multipart
+httpx
+pyyaml
+cryptography
+tzdata
+faster-whisper
+# faster-whisper 1.2.1 passes metadata_errors to av.open, which PyAV 19 removed
+av<17
+piper-tts
+kokoro-onnx
+pytest

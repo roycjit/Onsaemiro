@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context · Companion</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  .context-top { display: grid; grid-template-columns: minmax(180px, 280px) auto; gap: 8px; align-items: end; }
+  .context-top label { font-size: 0.8rem; color: var(--muted); display: grid; gap: 4px; }
+  .summary { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 130px; }
+  .stat .value { font-size: 1.12rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .stat .label { font-size: 0.78rem; color: var(--muted); }
+  .warn { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 8px 12px; margin: 10px 0; font-size: 0.9rem; }
+  pre.prompt { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; padding: 14px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.82rem; line-height: 1.45; max-height: 560px; overflow: auto; }
+  .memory-row { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+  .memory-row .text { margin: 6px 0 0; white-space: pre-wrap; }
+  .memory-row .meta { font-size: 0.8rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .memory-row.skipped { opacity: 0.7; border-style: dashed; }
+  .pill { font-size: 0.75rem; padding: 1px 8px; border-radius: 10px; }
+  .pill.in { background: #e6f4ea; color: var(--good); font-weight: 600; }
+  .pill.out { background: var(--warn-bg); color: var(--warn); font-weight: 600; }
+  .space-def { font-size: 0.9rem; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
+  h3 { margin: 24px 0 4px; font-size: 1rem; }
+</style>
+</head>
+<body>
+<header class="top"><h1>Companion</h1>
+  <nav><a href="/review">Review</a><a href="/todos">To-dos</a><a href="/spaces">Spaces</a><a href="/context" aria-current="page">Context</a><a href="/activity">Activity</a><a href="/ask">Ask</a><a href="/search">Search</a><a href="/research">Research</a><a href="/sources">Sources</a><a href="/consolidate">Consolidate</a><a href="/assistants">Assistants</a><a href="/trust">Trust</a><a href="/report">Report</a></nav>
+</header>
+<main>
+  <h2>Context per Space</h2>
+  <p class="muted">What the model actually receives when you ask a question about one Space.</p>
+  <p class="status" id="status"></p>
+  <div class="context-top">
+    <label>Space <select id="space"></select></label>
+    <button id="reload" type="button">Reload</button>
+  </div>
+  <div id="content"></div>
+</main>
+<script src="/common.js"></script>
+<script>
+const spaceEl = document.getElementById("space");
+const contentEl = document.getElementById("content");
+const statusEl = document.getElementById("status");
+let spaces = [];
+let selected = new URLSearchParams(location.search).get("space") || "";
+
+function memoryRow(m) {
+  const meta = [m.type || "memory", m.date || "", `${m.chars} chars`, m.id]
+    .filter(Boolean).map((x) => `<span>${Companion.esc(x)}</span>`).join("");
+  return `<div class="memory-row${m.included ? "" : " skipped"}">
+    <div class="meta"><span class="pill ${m.included ? "in" : "out"}">${m.included ? "sent to model" : "dropped: does not fit"}</span>${meta}</div>
+    <p class="text">${Companion.esc(m.text)}</p>
+  </div>`;
+}
+
+function render(data) {
+  const s = data.space;
+  const skipped = data.memories.filter((m) => !m.included);
+  const included = data.memories.filter((m) => m.included);
+  const def = [
+    `<strong>${Companion.esc(s.name)}</strong>${s.kind ? ` · ${Companion.esc(s.kind)}` : ""}`,
+    s.inside ? `In: ${Companion.esc(s.inside)}` : "",
+    s.outside ? `Out: ${Companion.esc(s.outside)}` : "",
+  ].filter(Boolean).join("<br>");
+  contentEl.innerHTML = `
+    <p class="space-def">${def}</p>
+    <div class="summary">
+      <div class="stat"><div class="value">${Companion.esc(data.model)}</div><div class="label">model</div></div>
+      <div class="stat"><div class="value">${data.memories_in_prefix} / ${data.memories_in_space}</div><div class="label">Memories sent</div></div>
+      <div class="stat"><div class="value">≈ ${data.estimated_tokens}</div><div class="label">estimated tokens (${data.characters} chars)</div></div>
+      <div class="stat"><div class="value">${data.num_ctx}</div><div class="label">context window (num_ctx)</div></div>
+    </div>
+    ${data.truncated ? `<div class="warn">Only the newest ${data.memories_in_prefix} of ${data.memories_in_space} Memories fit. The dropped ones are not sent to the model.</div>` : ""}
+    <h3>Prompt the model receives</h3>
+    <p class="muted small">The instructions plus the Memories that fit, oldest first. This is the exact prefix used for Ask and preload in this Space.</p>
+    <pre class="prompt">${Companion.esc(data.prompt)}</pre>
+    <h3>Memories sent (${included.length})</h3>
+    ${included.length ? included.map(memoryRow).join("") : '<p class="muted">No Memories in this Space yet.</p>'}
+    ${skipped.length ? `<h3>Not sent (${skipped.length})</h3>${skipped.map(memoryRow).join("")}` : ""}`;
+}
+
+async function loadSpaces() {
+  spaces = (await Companion.api("/api/spaces")).spaces;
+  spaceEl.innerHTML = spaces.map((s) => `<option value="${Companion.esc(s.id)}">${Companion.esc(s.name)}</option>`).join("");
+  if (!selected || !spaces.some((s) => s.id === selected)) {
+    selected = (spaces.find((s) => s.id !== "unsure") || spaces[0] || {}).id || "";
+  }
+  spaceEl.value = selected;
+}
+
+async function loadContext() {
+  if (!selected) { contentEl.innerHTML = ""; return; }
+  try {
+    Companion.status(statusEl, "Loading…");
+    const data = await Companion.api(`/api/spaces/${encodeURIComponent(selected)}/context`);
+    render(data);
+    Companion.status(statusEl, "");
+  } catch (err) {
+    if (err.message !== "token") Companion.status(statusEl, err.message, "error");
+  }
+}
+
+spaceEl.addEventListener("change", () => {
+  selected = spaceEl.value;
+  history.replaceState(null, "", `/context?space=${encodeURIComponent(selected)}`);
+  loadContext();
+});
+document.getElementById("reload").addEventListener("click", loadContext);
+
+async function start() {
+  try {
+    await loadSpaces();
+    await loadContext();
+  } catch (err) {
+    if (err.message !== "token") Companion.status(statusEl, err.message, "error");
+  }
+}
+Companion.mountTokenBar(start);
+start();
+</script>
+</body>
+</html>

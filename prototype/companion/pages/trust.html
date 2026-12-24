@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trust · Companion</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  .trust-section { margin: 20px 0; }
+  .space-policy { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .space-policy input { width: 17px; height: 17px; }
+  .egress { font-size: 0.88rem; }
+  .egress li { margin: 8px 0; }
+  .lang-row { display: flex; gap: 8px; align-items: center; }
+  .lang-row input { flex: 1; max-width: 420px; }
+</style>
+</head>
+<body>
+<header class="top"><h1>Companion</h1>
+  <nav><a href="/review">Review</a><a href="/todos">To-dos</a><a href="/spaces">Spaces</a><a href="/context">Context</a><a href="/activity">Activity</a><a href="/ask">Ask</a><a href="/search">Search</a><a href="/research">Research</a><a href="/sources">Sources</a><a href="/consolidate">Consolidate</a><a href="/assistants">Assistants</a><a href="/trust" aria-current="page">Trust</a><a href="/report">Report</a></nav>
+</header>
+<main>
+  <h2>Trust &amp; data</h2>
+  <p class="muted">Local by default. Cloud is off for every Space until you allow it here; every outbound request is listed below.</p>
+  <p class="status" id="status"></p>
+
+  <section class="trust-section card" style="padding:14px 16px">
+    <div class="row"><h3 style="margin:0">Library export &amp; backup</h3><span class="spacer"></span><button id="export" class="primary">Download Library zip</button></div>
+    <p class="muted small">The plain Markdown Library folder, including Captures, Memories, Sources, Briefs and events.</p>
+  </section>
+
+  <section class="trust-section card" style="padding:14px 16px">
+    <h3>Cloud model per Space</h3>
+    <p class="muted small">Turning a Space on allows Ask with the optional cloud model to send that Space's Memories. Local-only work never uses the cloud.</p>
+    <div id="policies"></div>
+  </section>
+
+  <section class="trust-section card" style="padding:14px 16px">
+    <h3>Transcription languages</h3>
+    <p class="muted small">Whisper language allow-list (comma separated ISO codes). Leave empty for auto-detect any language.</p>
+    <div class="lang-row"><input id="languages" type="text" placeholder="en, de"><button id="save-languages">Save</button></div>
+  </section>
+
+  <section class="trust-section">
+    <h3>What left my devices</h3>
+    <ul id="egress" class="egress"></ul>
+  </section>
+</main>
+<script src="/common.js"></script>
+<script>
+const statusEl = document.getElementById("status");
+async function load() {
+  try {
+    const [trust, settings] = await Promise.all([
+      Companion.api("/api/trust?limit=100"),
+      Companion.api("/api/settings"),
+    ]);
+    document.getElementById("languages").value = (settings.languages || []).join(", ");
+    document.getElementById("policies").innerHTML = trust.spaces.map((s) => `<label class="space-policy">
+      <input type="checkbox" data-space="${Companion.esc(s.id)}" ${s.cloud_allowed ? "checked" : ""}>
+      <span>${Companion.esc(s.name)}</span><span class="spacer"></span>
+      <span class="small muted">${s.cloud_allowed ? "cloud allowed" : "local only"}</span></label>`).join("");
+    const egress = trust.egress || [];
+    document.getElementById("egress").innerHTML = egress.length ? egress.map((e) => {
+      const when = e.time ? Companion.when(e.time) : "";
+      if (e.type === "outbound_research") return `<li><strong>${Companion.esc(when)}</strong> · public web research: ${Companion.esc(e.question || "")}<br><span class="muted">${Companion.esc((e.urls || []).join(", "))}</span></li>`;
+      if (e.type === "outbound_fetch") return `<li><strong>${Companion.esc(when)}</strong> · fetched Source URL: ${Companion.esc(e.url || "")}</li>`;
+      if (e.type === "cloud_export") return `<li><strong>${Companion.esc(when)}</strong> · cloud Ask in Space ${Companion.esc(e.space || "")}: ${Companion.esc(e.question || "")} <span class="muted">(${Companion.esc(e.memories_sent || 0)} Memories sent to ${Companion.esc(e.model || "cloud")})</span></li>`;
+      return `<li>${Companion.esc(JSON.stringify(e))}</li>`;
+    }).join("") : '<li class="muted">Nothing has left this Mac.</li>';
+  } catch (e) { if (e.message !== "token") Companion.status(statusEl, e.message, "error"); }
+}
+document.getElementById("policies").addEventListener("change", async (e) => {
+  const box = e.target.closest("input[data-space]");
+  if (!box) return;
+  try {
+    await Companion.api(`/api/spaces/${encodeURIComponent(box.dataset.space)}/policy`, { method: "PUT", json: { cloud_allowed: box.checked } });
+    await load();
+  } catch (err) { if (err.message !== "token") Companion.status(statusEl, err.message, "error"); }
+});
+document.getElementById("save-languages").addEventListener("click", async () => {
+  const raw = document.getElementById("languages").value.trim();
+  const languages = raw ? raw.split(",").map((x) => x.trim()).filter(Boolean) : [];
+  try {
+    await Companion.api("/api/settings/languages", { method: "PUT", json: { languages } });
+    Companion.status(statusEl, "Languages saved.", "ok");
+    await load();
+  } catch (err) { if (err.message !== "token") Companion.status(statusEl, err.message, "error"); }
+});
+document.getElementById("export").addEventListener("click", async () => {
+  try {
+    Companion.status(statusEl, "Preparing Library zip…");
+    const blob = await Companion.api("/api/export");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "Companion-Library.zip";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    Companion.status(statusEl, "Downloaded.", "ok");
+  } catch (err) { if (err.message !== "token") Companion.status(statusEl, err.message, "error"); }
+});
+Companion.mountTokenBar(load);
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+{
+  "dev-companion": {
+    "id": "dev-companion",
+    "space": {
+      "id": "projects",
+      "name": "Projects",
+      "kind": "Project",
+      "inside": "project ideas, decisions, bugs and next steps",
+      "outside": "personal admin and other topics"
+    },
+    "memories": [
+      {
+        "id": "m-dc-1",
+        "type": "decision",
+        "text": "The Projects will use SQLite FTS5 for keyword search.",
+        "created": "2026-12-01",
+        "importance": 3,
+        "things": [
+          "SQLite",
+          "FTS5",
+          "search"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dc-2",
+        "type": "fact",
+        "text": "The Base service stores events in events.jsonl and never rewrites existing lines.",
+        "created": "2026-12-02",
+        "importance": 3,
+        "things": [
+          "events.jsonl",
+          "Base"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dc-3",
+        "type": "decision",
+        "text": "Review proposals can be approved, moved, edited or deleted.",
+        "created": "2026-12-03",
+        "importance": 3,
+        "things": [
+          "Review",
+          "proposals"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dc-4",
+        "type": "preference",
+        "text": "I prefer short status messages over long reports.",
+        "created": "2026-12-04",
+        "importance": 2,
+        "things": [
+          "status messages"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dc-5",
+        "type": "idea",
+        "text": "Add a Retry button to failed Captures in the Activity page.",
+        "created": "2026-12-05",
+        "importance": 2,
+        "things": [
+          "Activity",
+          "failed Captures"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dc-6",
+        "type": "fact",
+        "text": "The phone app sends the token in the X-Companion-Token header.",
+        "created": "2026-12-06",
+        "importance": 3,
+        "things": [
+          "phone app",
+          "token"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dc-7",
+        "type": "decision",
+        "text": "The photo pipeline uses sips to shrink images to 1024 pixels before vision.",
+        "created": "2026-12-07",
+        "importance": 2,
+        "things": [
+          "photos",
+          "sips",
+          "vision"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dc-8",
+        "type": "fact",
+        "text": "The 14-day validation test starts on 2026-12-17.",
+        "created": "2026-12-08",
+        "importance": 3,
+        "things": [
+          "validation"
+        ],
+        "language": "en"
+      }
+    ]
+  },
+  "dev-travel": {
+    "id": "dev-travel",
+    "space": {
+      "id": "travel",
+      "name": "Travel",
+      "kind": "Project",
+      "inside": "plans, bookings, places to see and packing for a trip",
+      "outside": "trip expenses"
+    },
+    "memories": [
+      {
+        "id": "m-dt-1",
+        "type": "decision",
+        "text": "The hotel in Prague is booked for 12 to 16 June at Hotel Vltava.",
+        "created": "2026-12-01",
+        "importance": 3,
+        "things": [
+          "hotel",
+          "Prague",
+          "Hotel Vltava"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dt-2",
+        "type": "fact",
+        "text": "The train to Prague leaves on 12 June at 08:15 from Platform 7.",
+        "created": "2026-12-02",
+        "importance": 3,
+        "things": [
+          "train",
+          "Prague"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dt-3",
+        "type": "idea",
+        "text": "Visit the Charles Bridge early in the morning before the crowds.",
+        "created": "2026-12-03",
+        "importance": 2,
+        "things": [
+          "Charles Bridge"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dt-4",
+        "type": "preference",
+        "text": "I prefer apartment hotels with a kitchen for longer trips.",
+        "created": "2026-12-04",
+        "importance": 2,
+        "things": [
+          "apartment hotels",
+          "kitchen"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dt-5",
+        "type": "fact",
+        "text": "The museum pass costs 900 koruna and covers four galleries.",
+        "created": "2026-12-05",
+        "importance": 2,
+        "things": [
+          "museum pass"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dt-6",
+        "type": "decision",
+        "text": "We will take the tram to the castle on the second day.",
+        "created": "2026-12-06",
+        "importance": 2,
+        "things": [
+          "tram",
+          "castle"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dt-7",
+        "type": "fact",
+        "text": "Eva recommended the cafe U Fleku for dinner.",
+        "created": "2026-12-07",
+        "importance": 2,
+        "people": [
+          "Eva"
+        ],
+        "things": [
+          "U Fleku"
+        ],
+        "language": "en"
+      },
+      {
+        "id": "m-dt-8",
+        "type": "preference",
+        "text": "I prefer an aisle seat on trains.",
+        "created": "2026-12-08",
+        "importance": 1,
+        "things": [
+          "aisle seat"
+        ],
+        "language": "en"
+      }
+    ]
+  }
+}

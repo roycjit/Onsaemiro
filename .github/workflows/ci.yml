@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: tests (${{ matrix.os }}, python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: prototype/requirements.txt
+      - name: Install
+        working-directory: prototype
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Fast tests (fakes only, no model downloads)
+        working-directory: prototype
+        run: python -m pytest -q
+      - name: Validate synthetic golden eval dataset
+        working-directory: prototype
+        run: python -m evals validate --golden evals/golden

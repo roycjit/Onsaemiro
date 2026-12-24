@@ -1,0 +1,20 @@
+{
+  "schema_version": "0.1",
+  "rules": [
+    {
+      "id": "rule-renewal-notice",
+      "description": "Flag the renewal notice period and latest notice date.",
+      "kind": "obligation"
+    },
+    {
+      "id": "rule-accessorials",
+      "description": "List accessorials/surcharges not included in the base rate.",
+      "kind": "pricing"
+    },
+    {
+      "id": "rule-sla-remedy",
+      "description": "Capture SLA targets and any service credits/penalties.",
+      "kind": "sla"
+    }
+  ]
+}

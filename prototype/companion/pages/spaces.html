@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spaces · Companion</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  .layout { display: grid; grid-template-columns: 230px 1fr; gap: 24px; align-items: start; margin-top: 12px; }
+  .spaces-nav { position: sticky; top: 12px; display: grid; gap: 3px; }
+  .spaces-nav button { text-align: left; border: 1px solid transparent; background: none; padding: 7px 10px; border-radius: 6px; display: flex; justify-content: space-between; gap: 8px; width: 100%; }
+  .spaces-nav button:hover { background: var(--sunk); border-color: transparent; }
+  .spaces-nav button[aria-current="true"] { background: #e6f4ea; color: var(--accent); font-weight: 600; }
+  .spaces-nav .count { color: var(--muted); font-weight: 400; font-size: 0.82rem; }
+  .space-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .space-head h2 { margin: 0; }
+  .space-head a { font-size: 0.86rem; color: var(--accent); }
+  .meta-line { font-size: 0.88rem; color: var(--muted); margin: 4px 0; }
+  .memory { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 10px 0; }
+  .memory .text { white-space: pre-wrap; margin: 0 0 8px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
+  .chip { font-size: 0.78rem; padding: 1px 8px; border-radius: 10px; background: var(--sunk); color: var(--muted); }
+  .chip.type { background: #e6f4ea; color: var(--good); }
+  .memory .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .edit-form, .add-form { display: grid; gap: 8px; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .fields label { display: grid; gap: 3px; font-size: 0.8rem; color: var(--muted); }
+  .fields input, .fields select { width: 100%; box-sizing: border-box; }
+  .empty { color: var(--muted); padding: 14px 0; }
+  .todo-list { list-style: none; padding: 0; margin: 6px 0 0; }
+  .todo-list li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .todo-list li.done { color: var(--muted); text-decoration: line-through; }
+  h3 { margin: 22px 0 4px; font-size: 1rem; }
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: 1fr; }
+    .spaces-nav { position: static; display: flex; flex-wrap: wrap; }
+    .spaces-nav button { width: auto; }
+    .fields { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><h1>Companion</h1>
+  <nav><a href="/review">Review</a><a href="/todos">To-dos</a><a href="/spaces" aria-current="page">Spaces</a><a href="/context">Context</a><a href="/activity">Activity</a><a href="/ask">Ask</a><a href="/search">Search</a><a href="/research">Research</a><a href="/sources">Sources</a><a href="/consolidate">Consolidate</a><a href="/assistants">Assistants</a><a href="/trust">Trust</a><a href="/report">Report</a></nav>
+</header>
+<main>
+  <div class="row"><h2>Spaces and Memories</h2><span class="spacer"></span>
+    <button id="refresh-index" title="Rewrite the Obsidian index notes in the Library folder">Refresh Obsidian links</button></div>
+  <p class="status" id="status"></p>
+  <div class="layout">
+    <aside class="spaces-nav" id="spaces-nav" aria-label="Spaces"></aside>
+    <section id="detail"></section>
+  </div>
+</main>
+<script src="/common.js"></script>
+<script>
+const TYPES = [["fact", "Fact"], ["preference", "Preference"], ["decision", "Decision"], ["idea", "Idea"]];
+const navEl = document.getElementById("spaces-nav");
+const detailEl = document.getElementById("detail");
+const statusEl = document.getElementById("status");
+let spaces = [];
+let selected = new URLSearchParams(location.search).get("space") || "";
+let adding = false;
+let editingId = null;
+
+function options(list, selectedValue) {
+  return list.map(([value, label]) => `<option value="${Companion.esc(value)}"${value === selectedValue ? " selected" : ""}>${Companion.esc(label)}</option>`).join("");
+}
+function joinList(values) { return (values || []).join(", "); }
+function splitList(value) { return value.split(",").map((v) => v.trim()).filter(Boolean); }
+
+function memoryFields(m, includeSpace) {
+  return `<div class="fields">
+    <label>Type <select data-field="type">${options(TYPES, m.type || "fact")}</select></label>
+    ${includeSpace ? `<label>Space <select data-field="space">${options(spaces.map((s) => [s.id, s.name]), m.space || selected)}</select></label>` : ""}
+    <label>People (comma separated) <input type="text" data-field="people" value="${Companion.esc(joinList(m.people))}"></label>
+    <label>Things (comma separated) <input type="text" data-field="things" value="${Companion.esc(joinList(m.things))}"></label>
+    <label>Importance <select data-field="importance">${["1", "2", "3"].map((v) => `<option value="${v}"${String(m.importance ?? 2) === v ? " selected" : ""}>${v}</option>`).join("")}</select></label>
+    <label>Links (comma separated) <input type="text" data-field="links" value="${Companion.esc(joinList(m.links))}"></label>
+  </div>`;
+}
+
+function renderMemory(m) {
+  if (editingId === m.id) {
+    return `<article class="memory" data-id="${Companion.esc(m.id)}">
+      <form class="edit-form" data-form="edit">
+        <textarea data-field="text" rows="3">${Companion.esc(m.text)}</textarea>
+        ${memoryFields(m, true)}
+        <div class="row"><button type="submit" class="primary">Save changes</button><button type="button" data-act="cancel">Cancel</button></div>
+      </form>
+    </article>`;
+  }
+  const chips = [];
+  chips.push(`<span class="chip type">${Companion.esc(m.type || "memory")}</span>`);
+  if (m.created) chips.push(`<span class="chip">${Companion.esc(m.created)}</span>`);
+  if (m.importance) chips.push(`<span class="chip">importance ${Companion.esc(m.importance)}</span>`);
+  if (m.people && m.people.length) chips.push(`<span class="chip">people: ${Companion.esc(m.people.join(", "))}</span>`);
+  if (m.things && m.things.length) chips.push(`<span class="chip">things: ${Companion.esc(m.things.join(", "))}</span>`);
+  if (m.language) chips.push(`<span class="chip">${Companion.esc(m.language)}</span>`);
+  if (m.source) chips.push(`<span class="chip">source: ${Companion.esc(m.source)}</span>`);
+  return `<article class="memory" data-id="${Companion.esc(m.id)}">
+    <p class="text">${Companion.esc(m.text)}</p>
+    <div class="chips">${chips.join("")}</div>
+    <div class="actions">
+      <button type="button" data-act="edit">Edit / Move</button>
+      <button type="button" data-act="delete">Delete</button>
+    </div>
+  </article>`;
+}
+
+function renderDetail(data, brief) {
+  const s = data.space;
+  const meta = [
+    s.kind ? `Kind: ${s.kind}` : "",
+    s.inside ? `In: ${s.inside}` : "",
+    s.outside ? `Out: ${s.outside}` : "",
+  ].filter(Boolean);
+  const addForm = adding ? `<form class="card add-form" data-form="add">
+      <h3 style="margin-top:0">New Memory</h3>
+      <textarea data-field="text" rows="3" placeholder="A fact, preference, decision or idea…"></textarea>
+      ${memoryFields({}, false)}
+      <div class="row"><button type="submit" class="primary">Add Memory</button><button type="button" data-act="cancel-add">Cancel</button></div>
+    </form>` : "";
+  const memories = data.memories.length ? data.memories.map(renderMemory).join("") : '<p class="empty">No Memories in this Space yet.</p>';
+  const todos = data.todos.length
+    ? `<ul class="todo-list">${data.todos.map((t) => `<li class="${t.done ? "done" : ""}">${t.done ? "☑" : "☐"} ${Companion.esc(t.text)}</li>`).join("")}</ul>`
+    : '<p class="empty">No To-dos.</p>';
+  detailEl.innerHTML = `<div class="space-head"><h2>${Companion.esc(s.name)}</h2>
+      ${s.kind ? `<span class="tag">${Companion.esc(s.kind)}</span>` : ""}
+      <span class="spacer"></span>
+      <a href="/context?space=${encodeURIComponent(s.id)}">View model context →</a></div>
+    ${meta.map((line) => `<p class="meta-line">${Companion.esc(line)}</p>`).join("")}
+    ${brief ? `<details class="memory" style="margin-top:12px"><summary><strong>Brief</strong> <span class="muted small">rebuilt from ${data.memories.length} Memories</span></summary><pre class="brief-text" style="white-space:pre-wrap;margin:10px 0 0;font-family:inherit">${Companion.esc(brief.markdown)}</pre></details>` : ""}
+    <div class="row" style="margin-top:10px"><h3 style="margin:0">Memories (${data.memories.length})</h3><span class="spacer"></span>
+      ${adding ? "" : '<button type="button" data-act="add">Add Memory</button>'}</div>
+    ${addForm}
+    <div>${memories}</div>
+    <h3>To-dos (${data.todos.filter((t) => !t.done).length} open)</h3>
+    ${todos}`;
+}
+
+function renderNav() {
+  navEl.innerHTML = spaces.map((s) =>
+    `<button type="button" data-space="${Companion.esc(s.id)}" aria-current="${s.id === selected}">${Companion.esc(s.name)}<span class="count">${s.memory_count}</span></button>`).join("");
+}
+
+navEl.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-space]");
+  if (!btn) return;
+  selected = btn.dataset.space;
+  adding = false;
+  editingId = null;
+  history.replaceState(null, "", `/spaces?space=${encodeURIComponent(selected)}`);
+  renderNav();
+  loadDetail();
+});
+
+detailEl.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "add") {
+    adding = true;
+    editingId = null;
+    await loadDetail();
+    const ta = detailEl.querySelector(".add-form textarea");
+    if (ta) ta.focus();
+    return;
+  }
+  if (act === "cancel-add") { adding = false; loadDetail(); return; }
+  if (act === "cancel") { editingId = null; loadDetail(); return; }
+  if (act === "edit") {
+    const card = btn.closest("[data-id]");
+    editingId = card.dataset.id;
+    adding = false;
+    await loadDetail();
+    const ta = detailEl.querySelector(".edit-form textarea");
+    if (ta) ta.focus();
+    return;
+  }
+  if (act === "delete") {
+    const card = btn.closest("[data-id]");
+    if (!confirm("Delete this Memory from the Library folder?")) return;
+    try {
+      await Companion.api(`/api/memories/${encodeURIComponent(card.dataset.id)}`, { method: "DELETE" });
+      Companion.status(statusEl, "Memory deleted.");
+      await loadAll();
+    } catch (err) {
+      if (err.message !== "token") Companion.status(statusEl, err.message, "error");
+    }
+  }
+});
+
+detailEl.addEventListener("submit", async (e) => {
+  const form = e.target.closest("form[data-form]");
+  if (!form) return;
+  e.preventDefault();
+  const get = (name) => form.querySelector(`[data-field="${name}"]`).value;
+  const body = {
+    text: get("text").trim(),
+    type: get("type"),
+    people: splitList(get("people")),
+    things: splitList(get("things")),
+    importance: parseInt(get("importance"), 10),
+    links: splitList(get("links")),
+  };
+  try {
+    if (form.dataset.form === "edit") {
+      body.space = get("space");
+      const card = form.closest("[data-id]");
+      await Companion.api(`/api/memories/${encodeURIComponent(card.dataset.id)}`, { method: "PATCH", json: body });
+      editingId = null;
+      Companion.status(statusEl, "Memory saved.");
+    } else {
+      await Companion.api(`/api/spaces/${encodeURIComponent(selected)}/memories`, { method: "POST", json: body });
+      adding = false;
+      Companion.status(statusEl, "Memory added.");
+    }
+    await loadAll();
+  } catch (err) {
+    if (err.message !== "token") Companion.status(statusEl, err.message, "error");
+  }
+});
+
+async function loadOverview() {
+  const data = await Companion.api("/api/library/overview");
+  spaces = data.spaces;
+  if (!selected || !spaces.some((s) => s.id === selected)) selected = spaces[0] ? spaces[0].id : "";
+  renderNav();
+}
+
+async function loadDetail() {
+  if (!selected) { detailEl.innerHTML = ""; return; }
+  try {
+    const [data, brief] = await Promise.all([
+      Companion.api(`/api/spaces/${encodeURIComponent(selected)}/memories`),
+      Companion.api(`/api/spaces/${encodeURIComponent(selected)}/brief`),
+    ]);
+    renderDetail(data, brief);
+  } catch (err) {
+    if (err.message !== "token") Companion.status(statusEl, err.message, "error");
+  }
+}
+
+async function loadAll() {
+  try {
+    Companion.status(statusEl, "Loading…");
+    await loadOverview();
+    await loadDetail();
+    Companion.status(statusEl, "");
+  } catch (err) {
+    if (err.message !== "token") Companion.status(statusEl, err.message, "error");
+  }
+}
+
+document.getElementById("refresh-index").addEventListener("click", async () => {
+  try {
+    await Companion.api("/api/library/refresh-index", { method: "POST" });
+    Companion.status(statusEl, "Obsidian index notes refreshed.");
+  } catch (err) {
+    if (err.message !== "token") Companion.status(statusEl, err.message, "error");
+  }
+});
+
+Companion.mountTokenBar(loadAll);
+loadAll();
+</script>
+</body>
+</html>

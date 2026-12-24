@@ -1,0 +1,357 @@
+{
+  "career-negotiation": {
+    "id": "career-negotiation",
+    "space": {
+      "id": "learning",
+      "name": "Learning",
+      "kind": "Area",
+      "inside": "courses, feedback, ideas and skills to practice",
+      "outside": "day-to-day project tasks"
+    },
+    "memories": [
+      {
+        "id": "m-cn-1",
+        "type": "fact",
+        "text": "Labels are short verbal observations of the other person's emotions or stance, starting with 'It seems like' or 'It sounds like'.",
+        "created": "2026-11-02",
+        "importance": 3,
+        "things": ["labels", "emotions"],
+        "language": "en"
+      },
+      {
+        "id": "m-cn-2",
+        "type": "fact",
+        "text": "Example label: 'It sounds like you have a lot on your plate right now.'",
+        "created": "2026-11-03",
+        "importance": 2,
+        "things": ["labels", "examples"],
+        "language": "en"
+      },
+      {
+        "id": "m-cn-3",
+        "type": "fact",
+        "text": "Example label: 'It seems like you want this deal to move quickly.'",
+        "created": "2026-11-04",
+        "importance": 2,
+        "things": ["labels", "examples"],
+        "language": "en"
+      },
+      {
+        "id": "m-cn-4",
+        "type": "idea",
+        "text": "When dealing with someone with a big ego, listen first and let them finish before responding.",
+        "created": "2026-11-05",
+        "importance": 3,
+        "things": ["listening", "ego"],
+        "language": "en"
+      },
+      {
+        "id": "m-cn-5",
+        "type": "fact",
+        "text": "Mirroring means repeating the last few words the other person said with a questioning tone.",
+        "created": "2026-11-06",
+        "importance": 3,
+        "things": ["mirroring"],
+        "language": "en"
+      },
+      {
+        "id": "m-cn-6",
+        "type": "idea",
+        "text": "An accusation audit prevents defensiveness by naming the other side's likely complaints before they raise them.",
+        "created": "2026-11-07",
+        "importance": 3,
+        "things": ["accusation audit", "defensiveness"],
+        "language": "en"
+      },
+      {
+        "id": "m-cn-7",
+        "type": "fact",
+        "text": "The team workshop on giving feedback is on 20 January in Room 4.",
+        "created": "2026-11-08",
+        "importance": 2,
+        "things": ["workshop", "feedback"],
+        "language": "en"
+      },
+      {
+        "id": "m-cn-8",
+        "type": "preference",
+        "text": "I prefer short, practical exercises over long lectures in courses.",
+        "created": "2026-11-09",
+        "importance": 2,
+        "things": ["courses", "learning"],
+        "language": "en"
+      },
+      {
+        "id": "m-cn-10",
+        "type": "decision",
+        "text": "I decided to prepare three questions before every difficult conversation.",
+        "created": "2026-11-11",
+        "importance": 2,
+        "things": ["preparation", "questions"],
+        "language": "en"
+      },
+      {
+        "id": "m-cn-11",
+        "type": "idea",
+        "text": "Calibrated questions start with 'How' or 'What' and invite the other person to solve the problem.",
+        "created": "2026-11-12",
+        "importance": 2,
+        "things": ["calibrated questions"],
+        "language": "en"
+      }
+    ]
+  },
+  "travel-lisbon": {
+    "id": "travel-lisbon",
+    "space": {
+      "id": "travel",
+      "name": "Travel",
+      "kind": "Project",
+      "inside": "plans, bookings, places to see and packing for a trip",
+      "outside": "trip expenses"
+    },
+    "memories": [
+      {
+        "id": "m-tr-1",
+        "type": "decision",
+        "text": "The hotel in Lisbon is booked from 3 to 7 May at Casa Lisboa.",
+        "created": "2026-12-01",
+        "importance": 3,
+        "things": ["hotel", "Lisbon", "Casa Lisboa"],
+        "language": "en"
+      },
+      {
+        "id": "m-tr-2",
+        "type": "fact",
+        "text": "The flight to Lisbon leaves on 3 May at 09:40 from Terminal 2.",
+        "created": "2026-12-02",
+        "importance": 3,
+        "things": ["flight", "Lisbon"],
+        "language": "en"
+      },
+      {
+        "id": "m-tr-3",
+        "type": "idea",
+        "text": "Visit the Jerónimos Monastery and the Belém Tower on the first full day.",
+        "created": "2026-12-03",
+        "importance": 2,
+        "things": ["Jerónimos Monastery", "Belém Tower"],
+        "language": "en"
+      },
+      {
+        "id": "m-tr-4",
+        "type": "preference",
+        "text": "I prefer to pack light and bring only a carry-on backpack.",
+        "created": "2026-12-04",
+        "importance": 2,
+        "things": ["packing", "backpack"],
+        "language": "en"
+      },
+      {
+        "id": "m-tr-5",
+        "type": "fact",
+        "text": "The weather in Lisbon in May is usually warm with occasional rain.",
+        "created": "2026-12-05",
+        "importance": 1,
+        "things": ["weather", "Lisbon"],
+        "language": "en"
+      },
+      {
+        "id": "m-tr-6",
+        "type": "decision",
+        "text": "We plan to take the tram to Alfama on the second evening.",
+        "created": "2026-12-06",
+        "importance": 2,
+        "things": ["tram", "Alfama"],
+        "language": "en"
+      },
+      {
+        "id": "m-tr-7",
+        "type": "fact",
+        "text": "Mia recommended the restaurant Time Out Market for seafood.",
+        "created": "2026-12-07",
+        "importance": 2,
+        "people": ["Mia"],
+        "things": ["Time Out Market", "seafood"],
+        "language": "en"
+      },
+      {
+        "id": "m-tr-8",
+        "type": "fact",
+        "text": "The museum tickets must be booked online at least one day in advance.",
+        "created": "2026-12-08",
+        "importance": 2,
+        "things": ["museum tickets"],
+        "language": "en"
+      }
+    ]
+  },
+  "companion-project": {
+    "id": "companion-project",
+    "space": {
+      "id": "projects",
+      "name": "Projects",
+      "kind": "Project",
+      "inside": "project ideas, decisions, bugs and next steps",
+      "outside": "personal admin and other topics"
+    },
+    "memories": [
+      {
+        "id": "m-cp-1",
+        "type": "decision",
+        "text": "The prototype stores the Library as plain Markdown files so Obsidian can open it.",
+        "created": "2026-12-01",
+        "importance": 3,
+        "things": ["Library", "Markdown", "Obsidian"],
+        "language": "en"
+      },
+      {
+        "id": "m-cp-2",
+        "type": "fact",
+        "text": "The Base service listens on port 8765 and needs the X-Companion-Token header.",
+        "created": "2026-12-02",
+        "importance": 3,
+        "things": ["Base", "port", "token"],
+        "language": "en"
+      },
+      {
+        "id": "m-cp-3",
+        "type": "decision",
+        "text": "Photos are read by the local vision model and filed as three to six items.",
+        "created": "2026-12-03",
+        "importance": 2,
+        "things": ["photos", "vision model"],
+        "language": "en"
+      },
+      {
+        "id": "m-cp-4",
+        "type": "idea",
+        "text": "Ask should preload the Space prefix so the first answer is faster.",
+        "created": "2026-12-04",
+        "importance": 2,
+        "things": ["Ask", "preload"],
+        "language": "en"
+      },
+      {
+        "id": "m-cp-5",
+        "type": "decision",
+        "text": "A Capture is never edited after it is stored.",
+        "created": "2026-12-05",
+        "importance": 3,
+        "things": ["Capture"],
+        "language": "en"
+      },
+      {
+        "id": "m-cp-6",
+        "type": "fact",
+        "text": "The phone app is a web app added to the Home Screen over home HTTPS.",
+        "created": "2026-12-06",
+        "importance": 2,
+        "things": ["phone app", "Home Screen", "HTTPS"],
+        "language": "en"
+      },
+      {
+        "id": "m-cp-7",
+        "type": "idea",
+        "text": "Add a confidence label to each proposed item in Review.",
+        "created": "2026-12-07",
+        "importance": 2,
+        "things": ["Review", "confidence label"],
+        "language": "en"
+      },
+      {
+        "id": "m-cp-8",
+        "type": "fact",
+        "text": "The 14-day validation tracks Habit, Filing, Payoff, Waiting and Voice.",
+        "created": "2026-12-08",
+        "importance": 3,
+        "things": ["validation", "checks"],
+        "language": "en"
+      }
+    ]
+  },
+  "client-medical": {
+    "id": "client-medical",
+    "space": {
+      "id": "client-work",
+      "name": "Client work",
+      "kind": "Project",
+      "inside": "client requests, meetings, deliverables and deadlines",
+      "outside": "internal admin"
+    },
+    "memories": [
+      {
+        "id": "m-bp-1",
+        "type": "decision",
+        "text": "The client project will first run a clinical evaluation plan before the pilot.",
+        "created": "2026-12-01",
+        "importance": 3,
+        "things": ["client project", "clinical evaluation"],
+        "language": "en"
+      },
+      {
+        "id": "m-bp-2",
+        "type": "fact",
+        "text": "Software as a medical device in the EU is regulated under the MDR and needs a CE mark.",
+        "created": "2026-12-02",
+        "importance": 3,
+        "things": ["SaMD", "MDR", "CE mark"],
+        "language": "en"
+      },
+      {
+        "id": "m-bp-3",
+        "type": "fact",
+        "text": "Clinical trials for SaMD in Europe depend on the risk class and the intended purpose.",
+        "created": "2026-12-03",
+        "importance": 3,
+        "things": ["clinical trials", "risk class", "intended purpose"],
+        "language": "en"
+      },
+      {
+        "id": "m-bp-4",
+        "type": "fact",
+        "text": "Swissmedic accepts a CE mark for many medical devices, but Switzerland may ask for local registration.",
+        "created": "2026-12-04",
+        "importance": 2,
+        "things": ["Swissmedic", "CE mark", "Switzerland"],
+        "language": "en"
+      },
+      {
+        "id": "m-bp-5",
+        "type": "decision",
+        "text": "The client wants the regulatory summary by 30 January.",
+        "created": "2026-12-05",
+        "importance": 3,
+        "things": ["client", "regulatory summary"],
+        "language": "en"
+      },
+      {
+        "id": "m-bp-6",
+        "type": "idea",
+        "text": "Check whether the product qualifies as Class IIa or higher before planning the trial.",
+        "created": "2026-12-06",
+        "importance": 2,
+        "things": ["Class IIa", "trial"],
+        "language": "en"
+      },
+      {
+        "id": "m-bp-7",
+        "type": "fact",
+        "text": "The pilot hospital is in Zurich.",
+        "created": "2026-12-07",
+        "importance": 2,
+        "things": ["pilot hospital", "Zurich"],
+        "language": "en"
+      },
+      {
+        "id": "m-bp-8",
+        "type": "preference",
+        "text": "The client prefers short status updates with clear next steps.",
+        "created": "2026-12-08",
+        "importance": 2,
+        "things": ["client", "status updates"],
+        "language": "en"
+      }
+    ]
+  }
+}

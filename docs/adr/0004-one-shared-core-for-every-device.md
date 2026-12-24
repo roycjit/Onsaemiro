@@ -1,0 +1,3 @@
+# One shared core for every device
+
+The History, the merge rules and encryption live in one shared core library, written in Rust, that builds for iPhone, iPad, Mac and Windows. The Apple apps are native Swift and use this core. One Base program, built on the same core, runs on both the Mac and the Windows PC and runs the open model. Every device must merge the History the same way (ADR 0001). If the merge rules were written twice, once in Swift and once for Windows, the two versions would drift apart until devices disagree. A single cross-platform framework for everything was rejected because Apple's speech recognition and built-in model are easiest to reach from native Swift.
