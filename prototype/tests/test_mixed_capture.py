@@ -100,6 +100,30 @@ def test_mixed_capture_is_transcribed_and_filed_with_all_images(h):
     assert len(capture["proposals"]) == 2
 
 
+def test_image_free_mixed_capture_does_not_bake_section_labels_into_text(h):
+    h.llm.filing_results = [
+        {"segments": [{"text": "Call the plumber", "language": "en"}]},
+        {"language": "en", "items": [{
+            "kind": "todo", "type": None, "text": "Call the plumber", "space": "unsure",
+            "people": [], "things": [], "importance": 2, "language": "en",
+        }]},
+    ]
+    r = post_mixed(h.client, text="Call the plumber", images=[], audio=None)
+    assert r.status_code == 200
+    assert h.worker.run_once() == "m1"
+    first_call = h.llm.file_calls[0]
+    assert "Typed note:" not in first_call.user
+    assert "Transcribed audio:" not in first_call.user
+    assert "Captured at 2026-12-10 08:30 (mixed):" in first_call.user
+    assert "Call the plumber" in first_call.user
+    [capture] = h.client.get("/api/review").json()["captures"]
+    assert len(capture["proposals"]) == 1
+    for proposal in capture["proposals"]:
+        assert "Typed note:" not in proposal["text"]
+        assert "Transcribed audio:" not in proposal["text"]
+    assert capture["proposals"][0]["text"] == "Call the plumber"
+
+
 def test_raw_attachment_endpoint_serves_allowed_files_only(h):
     post_mixed(h.client, images=[("page1.jpg", IMAGE_A, "image/jpeg")], text="note")
     r = h.client.get("/api/captures/m1/raw?file=image-1.jpg")

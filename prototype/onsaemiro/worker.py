@@ -319,7 +319,8 @@ class Worker:
                     images: list[tuple[bytes, str]], spaces: list[Space]) -> Filing:
         if not images:
             combined = "\n".join(part for part in (note, transcript) if part)
-            user = self._mixed_user(meta, note, transcript, 0)
+            context = f"Calendar context: {meta.context}\n\n" if meta.context else ""
+            user = f"Captured at {meta.captured_at.strftime('%Y-%m-%d %H:%M')} (mixed):\n\n{context}{combined}"
             return self._file_staged(meta, user, combined, spaces)
         today = self.clock.now().date().isoformat()
         system = FILING_SYSTEM.format(today=today, spaces=format_spaces(spaces)) + PHOTO_ADDENDUM
