@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Data types shared by the modules: Captures, proposals, Memories, To-dos and
 the output the filing model must return."""
 
@@ -11,8 +12,16 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 MemoryType = Literal["fact", "preference", "decision", "idea"]
 MEMORY_TYPES = ("fact", "preference", "decision", "idea")
-CaptureKind = Literal["voice", "text", "photo"]
+CaptureKind = Literal["voice", "text", "photo", "mixed"]
 CaptureStatus = Literal["waiting", "processed", "failed"]
+
+
+class CaptureAttachment(BaseModel):
+    """One raw file stored in a multi-modal Capture (mixed kind)."""
+
+    kind: Literal["image", "audio", "text"]
+    file: str
+    filename: str | None = None
 
 
 class CaptureMeta(BaseModel):
@@ -29,10 +38,15 @@ class CaptureMeta(BaseModel):
     template: str | None = None
     context: str | None = None
     language: str | None = None
-    # Optional note attached to a photo Capture; kept as it arrived.
+    # Optional note attached to a photo or mixed Capture; kept as it arrived.
     note: str | None = None
     processed_at: dt.datetime | None = None
     raw_file: str
+    # Multi-modal raw files (images/audio/text) for kind="mixed". Legacy
+    # voice/text/photo Captures keep their single raw_file and leave this empty.
+    attachments: list[CaptureAttachment] = Field(default_factory=list)
+    # Optional stored local-vs-cloud comparison for the Review page.
+    cloud_analysis: dict | None = None
 
 
 class Proposal(BaseModel):

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Slow tests against the real models on this laptop. Skipped by default.
 
 Run by hand: .venv/Scripts/python -m pytest tests/test_slow_models.py --slow -s

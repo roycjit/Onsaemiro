@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 import base64
 
 from companion.adapters.ollama import OllamaModel
@@ -12,13 +13,24 @@ class _Response:
 
 
 def test_ollama_file_image_sends_images_to_multimodal_models(monkeypatch):
+    import companion.adapters.ollama as ollama_mod
+
     calls = []
 
-    def fake_post(url, json=None, timeout=None):
-        calls.append((url, json))
-        return _Response()
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
 
-    monkeypatch.setattr("httpx.post", fake_post)
+        def post(self, url, json=None, timeout=None, **kwargs):
+            calls.append((url, json))
+            return _Response()
+
+    monkeypatch.setattr(ollama_mod.httpx, "Client", FakeClient)
+
+    def reject(*args, **kwargs):
+        raise AssertionError("adapter must reuse its httpx.Client, not call httpx.post")
+
+    monkeypatch.setattr(ollama_mod.httpx, "post", reject)
     model = OllamaModel("http://127.0.0.1:11434", "qwen3.5:9b", 16000)
     out = model.file_image("system prompt", "user prompt", b"\xff\xd8jpeg-bytes", "photo.jpg", {"type": "object"})
     assert out["summary"] == "A page."

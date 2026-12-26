@@ -1,8 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
 """Sources: external material kept separate from Memories, stored as Markdown."""
 
 from __future__ import annotations
 
-import datetime as dt
 import html
 import re
 import uuid
@@ -10,8 +10,9 @@ from html.parser import HTMLParser
 
 import httpx
 
+from . import net_safety
 from .models import Source
-from .store import LibraryStore, NotFound
+from .store import LibraryStore
 
 
 class SourceError(ValueError):
@@ -68,15 +69,19 @@ def fetch_url(url: str, timeout: float = 20.0) -> tuple[str, str]:
     if not re.match(r"^https?://", url or "", re.I):
         raise SourceError("url must start with http:// or https://")
     try:
-        response = httpx.get(url, timeout=timeout, follow_redirects=True,
-                             headers={"User-Agent": "Companion/0.1 local reader"})
+        response = net_safety.fetch_public_get(
+            url, timeout=timeout, headers={"User-Agent": "Companion/0.1 local reader"}
+        )
         response.raise_for_status()
+    except net_safety.UnsafeUrlError as e:
+        raise SourceError(f"refusing to fetch {url}: {e}") from e
     except httpx.HTTPError as e:
         raise SourceError(f"could not fetch {url}: {e}") from e
     content_type = response.headers.get("content-type", "")
-    if "html" in content_type or "<html" in response.text[:500].lower():
-        return extract_html(response.text)
-    return "", response.text.strip()
+    text = response.text
+    if "html" in content_type or "<html" in text[:500].lower():
+        return extract_html(text)
+    return "", text.strip()
 
 
 def source_dict(source: Source, include_content: bool = False) -> dict:
@@ -110,6 +115,8 @@ def create_source(store: LibraryStore, clock, data: dict) -> dict:
     if kind not in ("web", "pdf", "video", "meeting", "note", "file", "book"):
         raise SourceError("kind must be web, pdf, video, meeting, note, file or book")
     url = str(data.get("url") or "").strip() or None
+    if url and not re.match(r"^https?://", url, re.I):
+        raise SourceError("url must start with http:// or https://")
     title = str(data.get("title") or "").strip()
     text = str(data.get("text") or data.get("content") or "").strip()
     if not text and url:

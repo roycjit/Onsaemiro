@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import Foundation
 
 struct BaseEndpoint: Equatable, Hashable, Sendable {

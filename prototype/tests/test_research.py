@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Deep Research local flow: cited report, explicit acceptance into Library."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Ticket: phone app. The /app/ files: served without a token, with the right types."""
 
 from __future__ import annotations
@@ -107,7 +108,7 @@ def test_phone_settings_copy_mentions_the_british_kokoro_base_voice(h):
     sw = h.anon.get("/app/sw.js").text
     assert "Kokoro" in html and "British" in html
     assert "Kokoro" in js
-    assert "companion-app-19" in sw
+    assert "companion-app-21" in sw
 
 
 def test_phone_settings_has_a_british_voice_picker_with_preview(h):
@@ -120,7 +121,7 @@ def test_phone_settings_has_a_british_voice_picker_with_preview(h):
     assert "/api/tts" in js
     assert "previewVoice" in js
     assert "body.voice = voice" in js
-    assert "companion-app-19" in sw
+    assert "companion-app-21" in sw
 
 
 def test_phone_tabs_stay_light_and_report_lives_in_settings(fh):
@@ -140,3 +141,31 @@ def test_phone_pairs_from_qr_fragment_and_reports_installed(fh):
     assert "isStandalone" in js
     html = fh.anon.get("/app/").text
     assert 'id="pair-code-input"' in html and 'id="pair-code-save"' in html
+
+
+def test_capture_ui_supports_multiple_photos_and_combined_capture(fh):
+    html = fh.anon.get("/app/").text
+    for marker in ["photo-thumbs", "add-photo-tile", "audio-preview", "audio-player", "capture-state", "ready-status"]:
+        assert marker in html
+    # multi-select gallery input
+    assert 'id="gallery-input" accept="image/*" multiple' in html or ('id="gallery-input"' in html and 'multiple' in html.split('id="gallery-input"')[1][:120])
+    js = fh.anon.get("/app/app.js").text
+    for marker in ['kind: "mixed"', 'append("images"', 'addPhotoFiles', 'submitCapture', 'showCaptureState', 'offline-save']:
+        assert marker in js
+
+
+def test_review_ui_has_cloud_comparison(fh):
+    html = fh.anon.get("/review").text
+    for marker in ["cloud-dialog", "cloud-confirm", "cloud_analysis", "Compare with cloud", "diff-changed-row"]:
+        assert marker in html
+    assert "cloud_capture_analysis" in fh.anon.get("/trust").text
+
+
+def test_shared_desktop_header_groups_overflow_navigation(fh):
+    js = fh.anon.get("/common.js").text
+    css = fh.anon.get("/common.css").text
+    assert "compactHeaderNav" in js
+    assert "nav-more-panel" in css
+    for path in ["/spaces", "/sources", "/consolidate", "/research", "/assistants", "/trust", "/context", "/activity", "/report"]:
+        assert path in js
+    assert "More" in js

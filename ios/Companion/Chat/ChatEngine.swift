@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import Foundation
 
 enum ChatEngineID: String, CaseIterable, Codable, Sendable {
@@ -9,7 +10,7 @@ enum ChatEngineID: String, CaseIterable, Codable, Sendable {
         case .apple:
             return "This iPhone"
         case .base:
-            return "Base"
+            return "Your Mac"
         }
     }
 }

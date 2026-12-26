@@ -1,9 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
 """Phase 2/3: templates, sources, briefs, consolidation and Hex meetings."""
 
 from __future__ import annotations
 
 import datetime as dt
-import subprocess
 
 from companion.models import Memory
 

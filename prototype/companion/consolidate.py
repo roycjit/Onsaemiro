@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Consolidation scan: find duplicate Memories and To-dos without changing them."""
 
 from __future__ import annotations

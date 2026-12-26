@@ -1,8 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
 """Deterministic fakes of the three adapters, for tests."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from . import LanguageModel, ModelError, SpeechToText, TextToSpeech, Transcript, Turn
 
@@ -20,6 +21,14 @@ class ImageCall:
     user: str
     image: bytes
     filename: str
+    schema: dict
+
+
+@dataclass
+class ImagesCall:
+    system: str
+    user: str
+    images: list[tuple[bytes, str]]
     schema: dict
 
 
@@ -46,6 +55,7 @@ class FakeLanguageModel(LanguageModel):
         self.default_answer: dict = {"answer": "I don't know.", "language": "en", "memory_ids": []}
         self.file_calls: list[FileCall] = []
         self.image_calls: list[ImageCall] = []
+        self.images_calls: list[ImagesCall] = []
         self.preload_calls: list[str] = []
         self.answer_calls: list[AnswerCall] = []
 
@@ -58,6 +68,13 @@ class FakeLanguageModel(LanguageModel):
 
     def file_image(self, system, user, image, filename, schema):
         self.image_calls.append(ImageCall(system, user, bytes(image), filename, schema))
+        result = self.image_results.pop(0) if self.image_results else self.default_image_filing
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    def file_images(self, system, user, images, schema):
+        self.images_calls.append(ImagesCall(system, user, [(bytes(image), filename) for image, filename in images], schema))
         result = self.image_results.pop(0) if self.image_results else self.default_image_filing
         if isinstance(result, Exception):
             raise result

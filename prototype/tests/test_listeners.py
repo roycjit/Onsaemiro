@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The Base keeps running on localhost when the fixed home-network address is not present."""
 
 from companion.__main__ import open_listeners

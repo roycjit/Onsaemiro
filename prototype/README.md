@@ -1,5 +1,8 @@
 # Companion Base service
 
+> The folder is named `prototype/` for historical reasons; this is the real,
+> runnable Base. See the [project README](../README.md) for the pitch.
+
 The Base is one local Python process: a FastAPI HTTP API, the desktop web pages,
 the phone web app, and the Processing worker in a background thread. Local
 models do the work: an LLM server (Ollama or any OpenAI-compatible server),

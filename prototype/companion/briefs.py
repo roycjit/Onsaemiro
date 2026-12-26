@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Briefs: a derived one-page picture of one Space, rebuilt from its Memories."""
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ def _space(store: LibraryStore, space_id: str):
     raise NotFound(f"no Space {space_id!r}")
 
 
-def build_brief(store: LibraryStore, clock, space_id: str) -> dict:
+def build_brief(store: LibraryStore, clock, space_id: str, *, persist: bool = True) -> dict:
     space = _space(store, space_id)
     memories = store.list_memories(space.id)
     todos = store.list_todos(space.id)
@@ -59,7 +60,8 @@ def build_brief(store: LibraryStore, clock, space_id: str) -> dict:
         lines.append("_None open._")
     lines.append("")
     markdown = "\n".join(lines)
-    store.save_brief(space.id, markdown)
+    if persist:
+        store.save_brief(space.id, markdown)
     return {
         "space": {"id": space.id, "name": space.name},
         "updated": clock.now().isoformat(),

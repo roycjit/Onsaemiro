@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Import Hex meeting transcripts into Companion as Sources and meeting Captures."""
 
 from __future__ import annotations

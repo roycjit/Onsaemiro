@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Generate a disjoint synthetic training set for filing SFT/LoRA (Stage B).
 
 This sends ONLY synthetic prompts to DeepSeek via OpenRouter. It never reads

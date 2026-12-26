@@ -1,6 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
 """Photo Capture: an image from the camera or gallery, with an optional note."""
 
-from .test_processing import FILING
 
 IMAGE = b"\xff\xd8\xff\xe0fake-jpeg-bytes"
 

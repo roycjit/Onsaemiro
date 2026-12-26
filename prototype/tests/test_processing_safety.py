@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Ticket 06: retries, failures and the short post-Ask pause."""
 
 import pytest

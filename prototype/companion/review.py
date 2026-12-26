@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Review: the daily check of what Processing filed."""
 
 from __future__ import annotations
@@ -6,13 +7,18 @@ from .models import CaptureMeta, Proposal, ReviewAction, short_summary
 from .store import LibraryStore
 
 
+def _attachment_url(capture_id: str, filename: str) -> str:
+    from urllib.parse import quote
+    return f"/api/captures/{capture_id}/raw?file={quote(filename)}"
+
+
 def capture_view(store: LibraryStore, meta: CaptureMeta, proposals: list[Proposal]) -> dict:
     transcript = meta.transcript
     if transcript is None and meta.kind == "text":
         transcript = store.read_raw(meta.id).decode("utf-8", errors="replace")
     summary = meta.summary
     if not summary:
-        if meta.kind == "photo":
+        if meta.kind in ("photo", "mixed"):
             summary = meta.note or transcript
         else:
             summary = short_summary(transcript)
@@ -30,11 +36,23 @@ def capture_view(store: LibraryStore, meta: CaptureMeta, proposals: list[Proposa
         "failure_reason": meta.failure_reason if meta.status == "failed" else None,
         "attempts": meta.attempts,
         "proposals": [proposal_view(p) for p in proposals],
+        "cloud_analysis": meta.cloud_analysis,
     }
     if meta.kind == "photo":
         view["photo"] = f"/api/captures/{meta.id}/raw"
         if meta.note:
             view["note"] = meta.note
+    if meta.kind == "mixed":
+        view["note"] = meta.note
+        view["attachments"] = [
+            {
+                "kind": a.kind,
+                "file": a.file,
+                "filename": a.filename or a.file,
+                "url": _attachment_url(meta.id, a.file),
+            }
+            for a in meta.attachments
+        ]
     return view
 
 
@@ -53,8 +71,11 @@ def proposal_view(p: Proposal) -> dict:
     }
 
 
-def pending_review(store: LibraryStore) -> dict:
-    return {"captures": [capture_view(store, meta, props) for meta, props in store.list_pending()]}
+def pending_review(store: LibraryStore, *, cloud_available: bool = False, cloud_model: str = "") -> dict:
+    return {
+        "captures": [capture_view(store, meta, props) for meta, props in store.list_pending()],
+        "cloud": {"available": bool(cloud_available), "model": cloud_model},
+    }
 
 
 def apply_action(store: LibraryStore, clock, action: ReviewAction) -> dict:

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Local filing templates: built-in and user-editable addenda for Processing."""
 
 from __future__ import annotations

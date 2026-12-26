@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Load the frozen golden suite and build the exact Companion prompts."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import Foundation
 
 final class BaseChatEngine: ChatEngine {
@@ -14,9 +15,9 @@ final class BaseChatEngine: ChatEngine {
             _ = try await client.health()
             return .available
         } catch BaseClientError.unauthorized {
-            return .unavailable(reason: "Reconnect to your Base.")
+            return .unavailable(reason: "Reconnect to your Mac.")
         } catch {
-            return .unavailable(reason: "Base is not reachable.")
+            return .unavailable(reason: "Your Mac is not reachable.")
         }
     }
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import Foundation
 import FoundationModels
 
@@ -17,14 +18,14 @@ final class AppleChatEngine: ChatEngine {
                 return .unavailable(reason: "This iPhone does not support Apple Intelligence.")
             case .appleIntelligenceNotEnabled:
                 return .unavailable(
-                    reason: "Turn on Apple Intelligence in Settings to use This iPhone chat, or choose Base."
+                    reason: "Turn on Apple Intelligence in Settings to use This iPhone chat, or choose Your Mac."
                 )
             case .modelNotReady:
                 return .unavailable(
-                    reason: "The on-device model is still getting ready. Try again shortly or choose Base."
+                    reason: "The on-device model is still getting ready. Try again shortly or choose Your Mac."
                 )
             @unknown default:
-                return .unavailable(reason: "The on-device model is not available. Choose Base.")
+                return .unavailable(reason: "The on-device model is not available. Choose Your Mac.")
             }
         }
     }

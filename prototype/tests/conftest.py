@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Test harness: drives the API in-process with fake adapters, a temporary Library
 folder and a controllable clock."""
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Make en.wav, de.wav and mixed.wav in tests/samples with the Piper voices,
 for the slow Whisper test. Real phone recordings are better: put en.m4a,
 de.m4a and mixed.m4a there instead, and they are used first.

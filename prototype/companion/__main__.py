@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Start the Base service: python -m companion [path/to/companion.yaml]"""
 
 from __future__ import annotations
@@ -163,14 +164,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     from .app import create_app
+    from . import cloud_settings
 
     llm, stt, tts = build_adapters(config)
-    cloud_llm = None
-    if config.cloud_api_url and config.cloud_model:
-        from .adapters.openai_compat import OpenAICompatModel
-        headers = {"Authorization": f"Bearer {config.cloud_api_key}"} if config.cloud_api_key else None
-        cloud_llm = OpenAICompatModel(config.cloud_api_url, config.cloud_model, config.num_ctx,
-                                      headers=headers, timeout=180)
+    cloud_llm = cloud_settings.build_cloud_llm(config, config.library_dir)
     app = create_app(config, llm=llm, stt=stt, tts=tts, cloud_llm=cloud_llm)
 
     # Listen only on localhost and the home-network address; "auto" follows Wi-Fi changes.

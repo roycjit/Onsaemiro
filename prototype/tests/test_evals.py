@@ -1,14 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
 """Fast tests for the synthetic golden evaluation suite (no real model calls)."""
 
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
 from companion.adapters import LanguageModel, ModelError, Turn
-from evals import GOLDEN_DIR, load_golden
+from evals import load_golden
 from evals.cli import compare_documents, format_summary, main
 from evals.datasets import ask_input, filing_messages
 from evals.judge import (

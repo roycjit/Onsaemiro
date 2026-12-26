@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The Base service: HTTP API, the review, Ask and report pages, and the
 Processing worker in the background."""
 
@@ -6,7 +7,6 @@ from __future__ import annotations
 import base64
 import datetime as dt
 import hmac
-import io
 import ipaddress
 import json
 import logging
@@ -14,7 +14,6 @@ import os
 import secrets
 import threading
 import uuid
-import zipfile
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePath
@@ -24,9 +23,9 @@ from fastapi import Body, FastAPI, File, Form, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, library, intake, report, review, search, sources, briefs, consolidate, hex_meetings, research, trust, preferences, challenges, calendar_context, assistants, pack
+from . import __version__, analysis, cloud_settings, graph, library, intake, report, review, search, sources, briefs, consolidate, hex_meetings, research, trust, preferences, challenges, calendar_context, assistants, pack, library_format
 from .pairing import PairingError, PairingManager
-from .templates import list_templates, TemplateError
+from .templates import list_templates
 from .adapters import LanguageModel, SpeechToText, TextToSpeech
 from .clock import SystemClock
 from .config import Config
@@ -144,13 +143,30 @@ def create_app(
 
     public_api = {"/api/health", "/api/pair/claim"}
 
+    def is_main_token_only(path: str) -> bool:
+        if path == "/api/export" or path.startswith("/api/cloud/"):
+            return True
+        if path.startswith("/api/devices") or path.startswith("/api/graph"):
+            return True
+        if path in ("/api/library/format", "/api/pair/start", "/api/pair/status", "/api/pair/cancel"):
+            return True
+        if path.startswith("/api/captures/") and path.endswith("/cloud-compare"):
+            return True
+        return False
+
     @app.middleware("http")
     async def require_token(request: Request, call_next):
         path = request.url.path
         if path.startswith("/api/") and path not in public_api:
             given = request.headers.get(TOKEN_HEADER, "")
-            if not hmac.compare_digest(given.encode(), config.token.encode()) and not pairing.authenticate(given):
+            main_ok = hmac.compare_digest(given.encode(), config.token.encode())
+            if not main_ok and not pairing.authenticate(given):
                 return JSONResponse({"error": "missing or wrong token"}, status_code=401)
+            if not main_ok and is_main_token_only(path):
+                return JSONResponse(
+                    {"error": "This endpoint requires the main Companion token on the Mac."},
+                    status_code=403,
+                )
         return await call_next(request)
 
     def request_ip(request: Request) -> str:
@@ -241,6 +257,104 @@ def create_app(
     def api_trust(limit: int = 100):
         return trust.summary(store, config.library_dir, limit=limit)
 
+    @app.get("/api/cloud/settings")
+    def api_cloud_settings():
+        return cloud_settings.public_view(config, config.library_dir)
+
+    @app.put("/api/cloud/settings")
+    def api_cloud_settings_save(body: dict = Body(default_factory=dict)):
+        try:
+            saved = cloud_settings.save(config, config.library_dir, body)
+            services.cloud_llm = cloud_settings.build_cloud_llm(config, config.library_dir)
+            return saved
+        except cloud_settings.CloudSettingsError as e:
+            return error(str(e), 422)
+
+    @app.post("/api/cloud/test")
+    def api_cloud_test(body: dict = Body(default_factory=dict)):
+        try:
+            candidate = cloud_settings.build_candidate_llm(config, config.library_dir, body)
+        except cloud_settings.CloudSettingsError as e:
+            return error(str(e), 422)
+        try:
+            ok = bool(candidate.is_up())
+        except Exception as e:
+            return error(f"Could not reach the cloud endpoint: {e}", 502)
+        if not ok:
+            return error("Could not reach the cloud endpoint. Check the URL, API key and that the server is running.", 502)
+        return {"ok": True, "api_url": getattr(candidate, "url", ""), "model": getattr(candidate, "model", "")}
+
+    @app.get("/api/graph")
+    def api_graph(space_id: str | None = None):
+        try:
+            local = graph.local_graph(store, space_id)
+        except graph.GraphError as e:
+            return error(str(e), e.status)
+        available, reason = analysis.cloud_available(config, services.cloud_llm)
+        feature = cloud_settings.feature_enabled(config.library_dir, "graph_analysis")
+        scope = local["scope"]
+        stored = graph.load_analyses(config.library_dir).get(scope)
+        return {
+            "local": local,
+            "analysis": stored,
+            "cloud": {
+                "available": bool(available and feature),
+                "configured": available,
+                "feature_enabled": feature,
+                "model": config.cloud_model if available else "",
+                "reason": reason if not available else ("" if feature else "Cloud graph analysis is turned off in Trust → Cloud intelligence."),
+            },
+        }
+
+    @app.post("/api/graph/cloud")
+    def api_graph_cloud(body: dict = Body(default_factory=dict)):
+        if not body.get("confirm"):
+            return error("confirm must be true to send the knowledge graph to the cloud model", 422)
+        if not cloud_settings.feature_enabled(config.library_dir, "graph_analysis"):
+            return error("Cloud graph restructuring is turned off in Trust → Cloud intelligence.", 403)
+        try:
+            space_id = body.get("space_id")
+            if space_id in ("", "all", None):
+                space_id = None
+            return graph.cloud_restructure(store, clock, config, services.cloud_llm, space_id)
+        except graph.GraphError as e:
+            return error(str(e), e.status)
+
+    @app.get("/api/graph/report")
+    def api_graph_report(space_id: str | None = None):
+        scope = "all" if space_id in ("", "all", None) else space_id
+        analysis = graph.load_analyses(config.library_dir).get(scope)
+        if not analysis:
+            return error("No cloud graph analysis is saved for this scope.", 404)
+        return {
+            "filename": f"companion-graph-analysis-{scope}.md",
+            "markdown": graph.analysis_markdown(analysis),
+        }
+
+    @app.post("/api/graph/apply")
+    def api_graph_apply(body: dict = Body(default_factory=dict)):
+        if not body.get("confirm"):
+            return error("confirm must be true to apply the cloud graph proposal to your Library", 422)
+        scope = "all" if body.get("space_id") in ("", "all", None) else str(body.get("space_id"))
+        analysis = graph.load_analyses(config.library_dir).get(scope)
+        if not analysis:
+            return error("No cloud graph analysis is saved for this scope.", 409)
+        if analysis.get("applied"):
+            return error("This cloud graph proposal has already been applied.", 409)
+        try:
+            return graph.apply_proposal(store, clock, config, scope, analysis)
+        except graph.GraphError as e:
+            return error(str(e), e.status)
+        except Exception as e:
+            return error(f"Could not apply the graph proposal: {e}", 422)
+
+    @app.get("/api/library/format")
+    def api_library_format():
+        return {
+            "marker": library_format.load_marker(config.library_dir),
+            "validation": library_format.validate_library(config.library_dir),
+        }
+
     @app.get("/api/settings")
     def api_settings():
         return preferences.languages(config, config.library_dir)
@@ -279,13 +393,11 @@ def create_app(
         root = config.library_dir
         if not root.is_dir():
             return error("Library folder not found", 404)
-        buf = io.BytesIO()
-        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-            for path in sorted(root.rglob("*")):
-                if path.is_symlink() or not path.is_file():
-                    continue
-                zf.write(path, path.relative_to(root).as_posix())
-        return Response(content=buf.getvalue(), media_type="application/zip",
+        try:
+            content = library_format.export_library_zip(root)
+        except library_format.LibraryFormatError as e:
+            return error(str(e), 422)
+        return Response(content=content, media_type="application/zip",
                         headers={"Content-Disposition": 'attachment; filename="Companion-Library.zip"'})
 
     @app.post("/api/share")
@@ -309,8 +421,10 @@ def create_app(
         now = clock.now()
         capture_id = f"s-{now.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}"
         try:
-            return intake.hand_off(store, clock, capture_id=capture_id, kind="text",
-                                   captured_at=now.isoformat(), text=text, audio=None, audio_filename=None)
+            return await run_in_threadpool(
+                intake.hand_off, store, clock, capture_id=capture_id, kind="text",
+                captured_at=now.isoformat(), text=text, audio=None, audio_filename=None,
+            )
         except intake.IntakeError as e:
             return error(str(e), 422)
 
@@ -542,6 +656,9 @@ def create_app(
     @app.patch("/api/todos")
     def update_todo(body: dict = Body(default_factory=dict)):
         space_id = str(body.get("space") or "").strip()
+        known = {space.id for space in [*store.load_spaces(), UNSURE]}
+        if space_id not in known:
+            return error(f"unknown Space {space_id!r}", 404)
         try:
             index = int(body.get("index"))
         except (TypeError, ValueError):
@@ -601,8 +718,8 @@ def create_app(
         now = clock.now()
         capture_id = f"s-{now.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}"
         try:
-            return intake.hand_off(
-                store, clock, capture_id=capture_id, kind="text",
+            return await run_in_threadpool(
+                intake.hand_off, store, clock, capture_id=capture_id, kind="text",
                 captured_at=now.isoformat(), text=text, audio=None, audio_filename=None,
             )
         except intake.IntakeError as e:
@@ -618,11 +735,16 @@ def create_app(
         context: str | None = Form(None),
         audio: UploadFile | None = File(None),
         image: UploadFile | None = File(None),
+        images: list[UploadFile] | None = File(None),
     ):
         audio_bytes = await audio.read() if audio is not None else None
         image_bytes = await image.read() if image is not None else None
+        image_list = [
+            (await item.read(), item.filename) for item in (images or [])
+        ]
         try:
-            return intake.hand_off(
+            return await run_in_threadpool(
+                intake.hand_off,
                 store,
                 clock,
                 capture_id=capture_id,
@@ -633,6 +755,7 @@ def create_app(
                 audio_filename=audio.filename if audio is not None else None,
                 image=image_bytes,
                 image_filename=image.filename if image is not None else None,
+                images=image_list,
                 template=template,
                 context=context,
             )
@@ -640,19 +763,37 @@ def create_app(
             return error(str(e), 422)
 
     @app.get("/api/captures/{capture_id}/raw")
-    def capture_raw(capture_id: str):
+    def capture_raw(capture_id: str, file: str | None = None):
         try:
             meta = store.get_capture(capture_id)
-            raw = store.read_raw(capture_id)
-        except NotFound as e:
+            filename = file or meta.raw_file
+            raw = store.read_file(capture_id, filename)
+        except (NotFound, StoreError) as e:
             return error(str(e), 404)
-        media_type = RAW_MEDIA_TYPES.get(PurePath(meta.raw_file).suffix.lower(), "application/octet-stream")
+        media_type = RAW_MEDIA_TYPES.get(PurePath(filename).suffix.lower(), "application/octet-stream")
         return Response(raw, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
 
     # --- Review -------------------------------------------------------------------
     @app.get("/api/review")
     def get_review():
-        return review.pending_review(store)
+        available, _reason = analysis.cloud_available(config, services.cloud_llm)
+        feature = cloud_settings.feature_enabled(config.library_dir, "review_compare")
+        return review.pending_review(store, cloud_available=bool(available and feature),
+                                     cloud_model=config.cloud_model if available else "")
+
+    @app.post("/api/captures/{capture_id}/cloud-compare")
+    def cloud_compare(capture_id: str, body: dict = Body(default_factory=dict)):
+        if not body.get("confirm"):
+            return error("confirm must be true to send this Capture to the cloud model", 422)
+        if not cloud_settings.feature_enabled(config.library_dir, "review_compare"):
+            return error("Cloud Capture comparison is turned off in Trust → Cloud intelligence.", 403)
+        try:
+            meta = store.get_capture(capture_id)
+            return analysis.compare_capture(store, clock, config, meta, services.cloud_llm)
+        except NotFound as e:
+            return error(str(e), 404)
+        except analysis.AnalysisError as e:
+            return error(str(e), e.status)
 
     @app.post("/api/review/actions")
     def review_action(body: dict = Body(default_factory=dict)):
@@ -717,6 +858,9 @@ def create_app(
         audio: UploadFile | None = File(None),
     ):
         audio_bytes = await audio.read() if audio is not None else None
+        use_cloud_flag = str(use_cloud or "").lower() in ("1", "true", "yes", "on")
+        if use_cloud_flag and not cloud_settings.feature_enabled(config.library_dir, "ask"):
+            return error("Cloud Ask is turned off in Trust → Cloud intelligence.", 403)
         try:
             return await run_in_threadpool(
                 asker.ask,
@@ -727,7 +871,7 @@ def create_app(
                 question=question,
                 audio=audio_bytes,
                 audio_filename=audio.filename if audio is not None else None,
-                use_cloud=str(use_cloud or "").lower() in ("1", "true", "yes", "on"),
+                use_cloud=use_cloud_flag,
             )
         except AskError as e:
             return error(str(e), e.status)
@@ -792,6 +936,10 @@ def create_app(
     @app.get("/trust")
     def trust_page():
         return page("trust.html")
+
+    @app.get("/graph")
+    def graph_page():
+        return page("graph.html")
 
     @app.get("/assistants")
     def assistants_page():

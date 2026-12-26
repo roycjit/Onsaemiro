@@ -1,6 +1,6 @@
 # Personal AI companion: feature list (v0.2)
 
-> Working name: TBD
+> Working name: Companion (not yet trademarked — see NOTICE)
 > Status: the foundation is decided and the prototype is defined. Areas D, E, H and J (skills, sources, assistants, friends) have not been challenged yet.
 > Last updated: 3 December 2026
 > Related: [glossary](../CONTEXT.md) · [decision records](adr/) · [prototype](prototype.md) · [market and SWOT](market-and-swot.md)

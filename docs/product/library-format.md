@@ -1,15 +1,16 @@
-# Library format v0.1 (draft contract)
+# Library format v1.0 (stable contract)
 
-Status: draft specification, 2026-12-24. Reflects the current file-based
-`FileLibraryStore` (`prototype/companion/store.py`, `models.py`, `spaces.py`)
-and is the contract because the folder is opened in Obsidian. Some sidecar
-files and experimental features may still change; a migration/version marker
-is not implemented yet.
+Status: **stable contract, schema_version 1.0**, 2026-12-24. Reflects the
+file-based `FileLibraryStore` (`prototype/companion/store.py`, `models.py`,
+`spaces.py`) and `library_format.py`. Additive optional fields may be added in
+minor versions; breaking layout/field changes require a major schema version
+and a migration in `library_format.py`.
 
 ## Root layout
 
 ```
 <Library>/
+  library.json                 # format marker + schema_version (v1.0)
   spaces.md
   Spaces/
     <space-id>/
@@ -35,8 +36,25 @@ is not implemented yet.
   templates.json               # custom capture templates (optional)
 ```
 
-Directories are created on first start (`ensure_layout`): `spaces.md` (from
-template if missing), `captures/`, `review/`, `Sources/`, `Spaces/unsure/`.
+Directories are created on first start (`ensure_layout`): `library.json` (if
+missing), `spaces.md` (from template if missing), `captures/`, `review/`,
+`Sources/`, `Spaces/unsure/`.
+
+### `library.json` (format marker)
+
+```json
+{
+  "format": "companion-library",
+  "schema_version": "1.0",
+  "created_at": "2026-12-24T10:00:00+00:00",
+  "updated_at": "2026-12-24T10:00:00+00:00",
+  "app_version": "0.1.0"
+}
+```
+
+Created automatically on first start and by `migrate`. Existing Libraries without
+a marker get one on Base start or via `python -m companion.library_format migrate <dir>`.
+A newer major version is refused with a clear error rather than silently modified.
 
 ## IDs
 
@@ -114,7 +132,7 @@ aggregates across Spaces. A To-do is not a Memory. `Brief.md` optional.
 ```json
 {
   "id": "cap-001",
-  "kind": "voice",              // voice | text | photo
+  "kind": "voice",              // voice | text | photo | mixed
   "captured_at": "2026-12-24T09:00:00+01:00",
   "received_at": "2026-12-24T09:01:00+01:00",
   "status": "waiting",          // waiting | processed | failed
@@ -128,15 +146,29 @@ aggregates across Spaces. A To-do is not a Memory. `Brief.md` optional.
   "language": null,
   "note": null,
   "processed_at": null,
-  "raw_file": "raw.m4a"
+  "raw_file": "raw.m4a",
+  "attachments": [],            // mixed Captures only (see below)
+  "cloud_analysis": null        // optional stored Review comparison
 }
 ```
 
-- `raw.txt` for text; `raw.<audio-ext>` for voice (`.m4a`, `.mp4`, `.aac`,
-  `.caf`, `.wav`, `.mp3`, `.ogg`, `.webm`, `.flac`); `raw.<image-ext>` for photo
-  (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.heic`, `.heif`; unknown defaults
-  to `.gif`/`.jpg`/`.m4a`? Current code uses `.jpg` for unknown photo and `.m4a`
-  for unknown voice).
+For `kind: "mixed"`, `attachments` lists the immutable raw files, each with
+`kind` (`text` | `audio` | `image`), `file` (relative name inside
+`captures/<capture-id>/`) and optional original `filename`:
+
+```json
+[
+  {"kind": "text", "file": "raw.txt", "filename": "raw.txt"},
+  {"kind": "audio", "file": "audio.m4a", "filename": "call.m4a"},
+  {"kind": "image", "file": "image-1.jpg", "filename": "page1.jpg"}
+]
+```
+
+- Legacy `text`: `raw.txt`; legacy `voice`: `raw.<audio-ext>` (`.m4a`, `.mp4`,
+  `.aac`, `.caf`, `.wav`, `.mp3`, `.ogg`, `.webm`, `.flac`); legacy `photo`:
+  `raw.<image-ext>` (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.heic`, `.heif`;
+  unknown defaults to `.jpg` / `.m4a`). Mixed Captures use the files listed in
+  `attachments` (`raw.txt`, `audio.<ext>`, `image-<n>.<ext>`).
 - Raw bytes are **never modified** after storage. `capture_id` storage is
   idempotent: a repeat returns `{"result":"duplicate"}` without overwriting.
 - A photo Capture may carry an optional `note` (context, not a to-do).
@@ -208,11 +240,15 @@ reads only this log. Event types in the current code include (non-exhaustive):
 `assistant_removed`, `assistant_run`, `challenge_added`, `challenge_resolved`,
 `todo_added`, `todo_updated`.
 
-Egress events (shown in Trust): `outbound_research` (public question/URLs only),
-`outbound_fetch` (Source URL), `cloud_export` (Space, question, model, memory
-ids/count — only in a Space with cloud allowed).
+Additional current event types: `cloud_capture_analysis`, `cloud_graph_analysis`,
+`cloud_graph_applied`.
 
-## Sidecar files (experimental/optional)
+Egress events (shown in Trust): `outbound_research` (public question/URLs only),
+`outbound_fetch` (Source URL), `cloud_export` (cloud Ask in allowed Space),
+`cloud_capture_analysis` (confirmed local-vs-cloud Capture comparison),
+`cloud_graph_analysis` (confirmed cloud graph restructuring).
+
+## Sidecar files (optional; additive)
 
 - `space-policies.json`: `{ "<space_id>": { "cloud_allowed": true } }`; absent
   means cloud off. Toggled via Trust/API; change logged.
@@ -221,6 +257,10 @@ ids/count — only in a Space with cloud allowed).
   Assistants, custom capture templates.
 - `devices.json`: paired device records; tokens stored hashed; revocation
   supported.
+- `cloud-settings.json`: Trust → Cloud intelligence settings (provider, base URL,
+  model, local API key with mode 600, enabled flag, feature toggles).
+- `graph-analyses.json`: latest cloud knowledge-graph proposal per scope,
+  including applied summary if the user explicitly applied it.
 - `spaces` folders may contain generated files; hand edits to Memory Markdown
   and `To-dos.md` are respected (files are the source of truth).
 
@@ -236,13 +276,21 @@ ids/count — only in a Space with cloud allowed).
    read fresh for Ask.
 7. The folder is Obsidian-compatible Markdown/JSON; app is replaceable.
 
-## Not yet frozen / next steps
+## Versioning, migration, backup/export/restore
 
-- Add an explicit schema/version marker (e.g. `library.json` or front matter)
-  and migration tooling; the current README says the format may still change.
-- Machine-readable JSON Schemas for `meta.json`, review, Memory front matter,
-  event records, sidecars.
-- Document compatibility for future multi-device History/sync and team edition
-  (entitlements/encryption hooks); current format is single-user plaintext.
-- Formal export/import format (the zip export is a backup, not a versioned
-  migration format).
+- **Versioning**: `library.json.schema_version` is `MAJOR.MINOR`; v1.0 is the
+  current stable contract. Additive optional fields do not break compatibility;
+  breaking changes bump major and ship a migration.
+- **Migration**: `python -m companion.library_format migrate <library-dir>` (also
+  run automatically on first Base start) creates/updates the marker. The Base
+  refuses to open a newer major schema instead of corrupting it.
+- **Validation**: `python -m companion.library_format validate <library-dir>`
+  (or `GET /api/library/format`) checks marker, required folders, spaces,
+  capture metadata/raw files, review JSON, events and JSON sidecars.
+- **Export**: `GET /api/export` or `python -m companion.library_format export
+  <library-dir> --out backup.zip` zips the whole Library including `library.json`.
+- **Restore**: `python -m companion.library_format restore backup.zip <target-dir>`
+  (refuses non-empty targets unless `--replace`) validates zip members against
+  path traversal, extracts, migrates/validates the restored Library. App-level
+  sync/multi-device History is not part of v1.0; current data is single-user
+  plaintext.

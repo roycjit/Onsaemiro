@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The Ask engine: answers from one Space's Memories, on a reusable prefix."""
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ log = logging.getLogger(__name__)
 CHANNELS = ("laptop", "phone")
 MODES = ("typed", "spoken")
 CHARS_PER_TOKEN = 3  # a cautious estimate for English and German
+MAX_SPEAK_CHARS = 4000  # refuse pathologically long TTS requests
 
 
 class AskError(Exception):
@@ -193,6 +195,7 @@ class AskEngine:
         self.conversations: dict[str, Conversation] = {}
         self.last_activity: dt.datetime | None = None
         self._lock = threading.Lock()
+        self._prefix_cache: dict[tuple, tuple[str, tuple[Memory, ...], int, bool]] = {}
 
     # --- short post-Ask pause -----------------------------------------------------
     def touch(self) -> None:
@@ -214,15 +217,32 @@ class AskEngine:
         raise AskError(f"unknown Space {space_id!r}", 404)
 
     def _prefix(self, space: Space) -> tuple[str, list[Memory], int, bool]:
-        if space.id == ALL_SPACE_ID:
+        include_space = space.id == ALL_SPACE_ID
+        if include_space:
             memories: list[Memory] = []
             for s in [*self.store.load_spaces(), UNSURE]:
                 memories.extend(self.store.list_memories(s.id))
+        else:
+            memories = self.store.list_memories(space.id)
+        fingerprint = (
+            space.id, space.name, self.config.num_ctx, include_space,
+            tuple((m.id, m.created, m.type, m.text, m.space) for m in memories),
+        )
+        with self._lock:
+            cached = self._prefix_cache.get(fingerprint)
+        if cached is not None:
+            prefix, kept_tuple, total, truncated = cached
+            return prefix, list(kept_tuple), total, truncated
+        if include_space:
             prefix, kept, truncated = build_prefix(space, memories, self.config.num_ctx, include_space=True)
-            return prefix, kept, len(memories), truncated
-        memories = self.store.list_memories(space.id)
-        prefix, kept, truncated = build_prefix(space, memories, self.config.num_ctx)
-        return prefix, kept, len(memories), truncated
+        else:
+            prefix, kept, truncated = build_prefix(space, memories, self.config.num_ctx)
+        result = (prefix, tuple(kept), len(memories), truncated)
+        with self._lock:
+            if len(self._prefix_cache) >= 64:
+                self._prefix_cache.pop(next(iter(self._prefix_cache)))
+            self._prefix_cache[fingerprint] = result
+        return prefix, list(kept), len(memories), truncated
 
     def _event(self, type_: str, **fields) -> None:
         self.store.append_event({"type": type_, "time": self.clock.now().isoformat(), **fields})
@@ -347,6 +367,8 @@ class AskEngine:
         text = plain_text_for_speech(text)
         if not text:
             raise AskError("nothing to speak")
+        if len(text) > MAX_SPEAK_CHARS:
+            raise AskError(f"text is too long to speak (max {MAX_SPEAK_CHARS} characters)", 422)
         choices = self.tts.voices()
         if voice and choices:
             if voice not in {v["id"] for v in choices}:

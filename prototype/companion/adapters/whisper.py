@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The real speech-to-text: faster-whisper on this laptop."""
 
 from __future__ import annotations

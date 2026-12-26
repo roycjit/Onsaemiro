@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Command line for the golden evaluation suite.
 
 Run from the prototype directory:
@@ -71,10 +72,25 @@ def build_parser() -> argparse.ArgumentParser:
     validate = sub.add_parser("validate", help="validate a golden dataset directory and its labels")
     validate.add_argument("--golden", default=str(GOLDEN_DIR), help="golden dataset directory")
 
-    pack = sub.add_parser("pack", help="validate an Intelligence Pack directory (draft v0.1)")
+    pack = sub.add_parser("pack", help="validate or run an Intelligence Pack directory (draft v0.1)")
     pack_sub = pack.add_subparsers(dest="pack_command", required=True)
     pack_validate = pack_sub.add_parser("validate", help="validate pack.json and its referenced files")
     pack_validate.add_argument("path", help="pack directory containing pack.json")
+    pack_run = pack_sub.add_parser("run", help="run workflow_cases.jsonl in a pack against a model endpoint")
+    pack_run.add_argument("path", help="pack directory containing pack.json")
+    pack_run.add_argument("--model", required=True, help="model id served by the endpoint")
+    pack_run.add_argument("--api-url", default=os.environ.get("COMPANION_EVAL_API_URL") or os.environ.get("COMPANION_API_URL"),
+                          help="OpenAI-compatible base URL, e.g. http://127.0.0.1:8080/v1")
+    pack_run.add_argument("--api-key", help="Bearer key for the endpoint (never stored in results)")
+    pack_run.add_argument("--adapter", choices=("openai", "ollama"), default="openai")
+    pack_run.add_argument("--ollama-url", default=os.environ.get("COMPANION_OLLAMA_URL", "http://127.0.0.1:11434"))
+    pack_run.add_argument("--num-ctx", type=int, default=16000)
+    pack_run.add_argument("--temperature", type=float, default=0.0)
+    pack_run.add_argument("--timeout", type=float, default=600.0)
+    pack_run.add_argument("--out", help="JSON result path (default: evals/results/<time>-<model>-pack.json)")
+    pack_run.add_argument("--note", default="")
+    pack_compare = pack_sub.add_parser("compare", help="render a Markdown table from pack run JSON files")
+    pack_compare.add_argument("results", nargs="+", help="result JSON files produced by pack run")
     return parser
 
 
@@ -215,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "pack":
-        from .pack import PackError, validate_pack
+        from .pack import PackError, pack_compare_documents, run_pack, validate_pack
 
         if args.pack_command == "validate":
             try:
@@ -228,6 +244,50 @@ def main(argv: list[str] | None = None) -> int:
                 f"valid pack {result['pack_id']} v{result['version']} "
                 f"(schema {result['schema_version']}, provenance {result['provenance']}): {counts}"
             )
+            return 0
+        if args.pack_command == "compare":
+            docs = []
+            try:
+                for path in args.results:
+                    docs.append(json.loads(Path(path).read_text(encoding="utf-8")))
+            except Exception as e:
+                print(f"invalid result file: {e}", file=sys.stderr)
+                return 1
+            print(pack_compare_documents(docs))
+            return 0
+        if args.pack_command == "run":
+            llm_args = argparse.Namespace(
+                adapter=args.adapter, model=args.model, api_url=args.api_url, api_key=args.api_key,
+                ollama_url=args.ollama_url, num_ctx=args.num_ctx, timeout=args.timeout,
+                temperature=args.temperature, file_temperature=args.temperature,
+            )
+            try:
+                llm = _make_llm(llm_args)
+                doc = run_pack(args.path, llm, model=args.model, adapter=args.adapter,
+                               temperature=args.temperature, note=args.note)
+            except (PackError, SystemExit) as e:
+                print(f"pack run failed: {e}", file=sys.stderr)
+                return 1
+            if args.out:
+                out = Path(args.out)
+            else:
+                stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S")
+                out = Path("evals/results") / f"{stamp}-{_slug(args.model)}-{doc['pack_id']}.json"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            s = doc["summary"]
+            print(
+                f"Pack {doc['pack_id']} v{doc['pack_version']} — {s['cases']} cases, "
+                f"strict pass {s['strict_pass_rate']:.1%}, mean score {s['mean_score']:.3f}, "
+                f"mean latency {s['mean_latency_s']:.2f} s"
+            )
+            for case in doc["cases"]:
+                print(
+                    f"  {'PASS' if case['strict_passed'] else 'FAIL'} {case['case_id']} "
+                    f"score={case['score']:.3f} latency={case['latency_s']:.2f}s"
+                    + (f" tags={','.join(case['failure_tags'])}" if case["failure_tags"] else "")
+                )
+            print(f"Wrote {out}")
             return 0
 
     golden = load_golden(args.golden)

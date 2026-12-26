@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Merge multiple synthetic training rounds into one deduplicated MLX split."""
 
 from __future__ import annotations

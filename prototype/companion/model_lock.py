@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """One local model, one request at a time. Ask goes before Processing."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Library curation, the Space context inspector and the activity feed for the Mac app."""
 
 from __future__ import annotations

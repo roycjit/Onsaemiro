@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Build the Companion Mac app: a native AppKit window around the Base's Mac pages
 # (Review, Spaces, Context, Activity, Ask, Report) that also owns oMLX's lifecycle:
 # starting it with the Companion model on launch, warming that model, and stopping

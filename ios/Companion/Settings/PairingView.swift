@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import SwiftUI
 
 struct OnboardingView: View {
@@ -8,7 +9,7 @@ struct OnboardingView: View {
                 initialBase: "",
                 showsPrivacyNote: true
             )
-            .navigationTitle("Connect your Base")
+            .navigationTitle("Connect your Mac")
         }
     }
 }
@@ -20,7 +21,7 @@ struct PairingView: View {
     let title: String
     let initialBase: String
 
-    init(title: String = "Reconnect your Base", initialBase: String = "") {
+    init(title: String = "Reconnect your Mac", initialBase: String = "") {
         self.title = title
         self.initialBase = initialBase
     }
@@ -28,7 +29,7 @@ struct PairingView: View {
     var body: some View {
         NavigationStack {
             PairingForm(
-                submitTitle: title == "Reconnect your Base" ? "Reconnect" : "Connect",
+                submitTitle: title == "Reconnect your Mac" ? "Reconnect" : "Connect",
                 initialBase: initialBase,
                 showsPrivacyNote: false
             ) {
@@ -88,12 +89,12 @@ struct PairingForm: View {
             }
 
             Section {
-                TextField("Base address", text: $baseRaw, prompt: Text("https://192.168.1.20:8765"))
+                TextField("Mac address", text: $baseRaw, prompt: Text("https://192.168.1.20:8765"))
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .textContentType(.URL)
-                    .accessibilityLabel("Base address")
+                    .accessibilityLabel("Mac address")
                 TextField("Pairing code", text: $codeRaw, prompt: Text("8-character code"))
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
@@ -103,7 +104,7 @@ struct PairingForm: View {
             } header: {
                 Text("Pairing")
             } footer: {
-                Text("On the Mac, click the iPhone icon in Companion, then type the 8-character code under the QR code, paste the pairing link into Base address, or scan the QR code. If you leave this screen, waiting Captures for an earlier Base stay on this phone until that Base is paired again.")
+                Text("On your Mac, open Companion → Connect iPhone, then type the 8-character code under the QR code or scan the QR code. Waiting Captures for an earlier Mac stay on this phone until that Mac is paired again.")
             }
 
             if waitingForOtherBaseCount > 0 {
@@ -128,7 +129,7 @@ struct PairingForm: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .disabled(model.pairingBusy)
-                .accessibilityLabel(model.pairingBusy ? "Connecting to Base" : submitTitle)
+                .accessibilityLabel(model.pairingBusy ? "Connecting to your Mac" : submitTitle)
 
                 if QRScannerView.isAvailable {
                     Button {
@@ -170,9 +171,9 @@ struct PairingForm: View {
 
     private var waitingForOtherBaseMessage: String {
         if waitingForOtherBaseCount == 1 {
-            return "1 waiting Capture for another Base stays on this phone until that Base is paired again."
+            return "1 waiting Capture for another Mac stays on this phone until that Mac is paired again."
         }
-        return "\(waitingForOtherBaseCount) waiting Captures for another Base stay on this phone until that Base is paired again."
+        return "\(waitingForOtherBaseCount) waiting Captures for another Mac stay on this phone until that Mac is paired again."
     }
 
     private func connect() {

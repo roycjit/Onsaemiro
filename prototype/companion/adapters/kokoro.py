@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The natural text-to-speech: Kokoro on this Mac, British English by default."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Makes the Base service start at login on the Mac, and starts it now.
 # Run from the prototype folder: sh scripts/install-mac-agent.sh
 # Undo: launchctl bootout gui/$(id -u)/com.companion.base

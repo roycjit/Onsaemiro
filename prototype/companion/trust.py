@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Per-Space cloud policy and the local 'what left my devices' log."""
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ from .spaces import UNSURE
 from .store import LibraryStore, NotFound
 
 POLICY_FILE = "space-policies.json"
-EGRESS_TYPES = {"outbound_research", "outbound_fetch", "cloud_export"}
+EGRESS_TYPES = {"outbound_research", "outbound_fetch", "cloud_export", "cloud_capture_analysis", "cloud_graph_analysis"}
 
 
 def _path(library_dir) -> Path:

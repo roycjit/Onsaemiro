@@ -57,7 +57,10 @@ before public disclosure, coordinated with the maintainer.
 - **Tokens.** `/api/health`, `/api/pair/claim`, `/app/*` and `/pair*` are
   public; every other API call needs `X-Companion-Token`. The configured main
   token is for the Mac; paired devices get their own token stored hashed in
-  `Library/devices.json` and can be revoked. Treat tokens like passwords.
+  `Library/devices.json` and can be revoked. Main-Mac-only endpoints (cloud
+  settings/test, export, devices, pairing management, Library format, Graph,
+  and cloud Capture comparison) reject paired device tokens with 403. Treat
+  tokens like passwords.
 - **Pairing.** One-time 8-character codes live in the QR URL fragment, expire
   after 5 minutes, are rate-limited and are idempotent for that window so iOS
   Safari and the installed Home Screen app (separate storage) can both claim
@@ -69,12 +72,29 @@ before public disclosure, coordinated with the maintainer.
 - **Data at rest.** Library files and Captures are plaintext under
   `library_dir`; backups/exports are sensitive. Device token hashes are stored
   with mode 600 where the platform allows.
-- **Cloud.** Off by default and per Space. Every cloud Ask logs a `cloud_export`
-  event (Space, question, model, memory count/ids, never Memory text) shown on
-  the Trust page. Local-only items never go to cloud models.
+- **Cloud.** Off by default. Trust → Cloud intelligence stores provider/URL/model
+  and a local API key in `Library/cloud-settings.json` (chmod 600; plaintext on
+  disk, treated as a secret); settings are runtime-updated without restart.
+  Separate feature toggles gate Cloud Ask (also per-Space policy), Review
+  compare and Graph analysis. Cloud Ask logs `cloud_export`; confirmed Capture
+  comparison logs `cloud_capture_analysis`; confirmed graph analysis logs
+  `cloud_graph_analysis` (metadata/counts, never raw text); applying a graph
+  proposal is local-only and logs `cloud_graph_applied`. Local-only items never
+  go to cloud models.
 - **Public web.** Research and Source URL fetches leave the machine and log
   `outbound_research` / `outbound_fetch`; Research must not send Library
   Memories.
+- **Cloud-settings API key.** Never returned by `GET /api/cloud/settings` (only
+  `api_key_set`); `/api/cloud/test` uses candidate settings without saving;
+  keys are never logged or written to eval results. Library export zips redact
+  `cloud-settings.json` (`api_key: ""`), so backups/downloads never contain the
+  plaintext key; re-enter it after restoring if needed.
+- **Public URL fetch.** Sources and Research validate scheme/host, resolve DNS
+  and refuse loopback/private/link-local/CGNAT/Tailscale/reserved destinations,
+  re-validate every redirect, reject URL credentials and cap response size.
+- **Source IDs and paths.** Capture IDs, raw attachment names, Source IDs and
+  restore zip members are validated against traversal; only the Capture's own
+  files can be served.
 - **Phone app.** Stores the Base/device token in localStorage for the Base
   origin; Captures queue in IndexedDB offline.
 - **Mac app.** Injects the Base token into the WebView's localStorage for

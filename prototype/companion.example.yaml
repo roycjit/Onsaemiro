@@ -59,8 +59,32 @@ retry_gaps_minutes: [1, 5, 15]
 tls_cert:
 tls_key:
 
-# Optional OpenAI-compatible cloud model. Only used when a Space has
-# cloud_allowed enabled in Trust; local-only work never calls it.
+# Optional OpenAI-compatible cloud model, used for:
+#   - cloud Ask, only when a Space has cloud_allowed enabled in Trust
+#   - explicit "Compare with cloud" on a Capture in Review
+#   - explicit "Restructure with cloud" on the Graph page
+# These YAML values are defaults; the Trust -> Cloud intelligence UI saves
+# runtime settings in Library/cloud-settings.json (chmod 600) and overrides
+# them without a restart. Local-only work never calls it. Keep keys out of git.
+#
+# Option 1 — LiteLLM proxy (recommended when you want one gateway for several providers):
+#   Run LiteLLM locally/privately with a DeepSeek route, e.g.
+#     model_list:
+#       - model_name: deepseek-chat
+#         litellm_params:
+#           model: deepseek/deepseek-chat
+#           api_key: os.environ/DEEPSEEK_API_KEY
+#   then set:
+#     cloud_api_url: http://127.0.0.1:4000/v1
+#     cloud_api_key: ""            # or the LiteLLM virtual/master key if enabled
+#     cloud_model: deepseek-chat
+#
+# Option 2 — direct DeepSeek OpenAI-compatible API:
+#     cloud_api_url: https://api.deepseek.com/v1
+#     cloud_api_key: sk-...        # your DeepSeek API key
+#     cloud_model: deepseek-chat
+# Note: DeepSeek chat models are text-only; for photo/mixed Capture comparisons,
+# route an image-capable model through LiteLLM (or use an image-capable provider).
 cloud_api_url: ""
 cloud_api_key: ""
 cloud_model: ""

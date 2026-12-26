@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Clocks: the real one and a controllable one for tests."""
 
 from __future__ import annotations

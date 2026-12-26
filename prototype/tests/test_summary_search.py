@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Phase 1: capture summary header, global search, and All Spaces Ask."""
 
 from __future__ import annotations

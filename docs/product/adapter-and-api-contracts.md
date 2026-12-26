@@ -1,8 +1,10 @@
-# Adapter, API, and privacy/audit contracts v0.1 (draft)
+# Adapter, API, and privacy/audit contracts v0.1
 
-Status: draft, 2026-12-24. Reflects current `prototype/companion` code. OpenAPI
-generation and formal JSON Schemas are still TODO; this document is the human
-contract.
+Status: working contract, 2026-12-24. Reflects current `prototype/companion`
+code. FastAPI exposes machine-readable OpenAPI at `/openapi.json`; formal JSON
+Schemas for Library files are in `library_format.py` validation and
+`docs/product/library-format.md`. This document is the human contract; see also
+[architecture.md](../architecture.md) and [adapters.md](../adapters.md).
 
 ## 1. Model adapters (`companion/adapters/__init__.py`)
 
@@ -16,6 +18,9 @@ for tests in `fakes.py`. **Never call a model service outside the adapter layer.
 - `file_image(system: str, user: str, image: bytes, filename: str, schema: dict) -> dict`
   — structured filing from an image; default raises `ModelError` ("cannot read
   images") for models without vision.
+- `file_images(system: str, user: str, images: list[tuple[bytes, str]], schema: dict) -> dict`
+  — structured filing from multiple images in one mixed Capture; default handles
+  one image and otherwise raises `ModelError`.
 - `preload(prefix: str) -> None` — make the model read the reusable prefix
   without asking for an answer.
 - `answer(prefix: str, history: list[Turn], question: str, schema: dict) -> dict`
@@ -63,6 +68,10 @@ secrets/passwords yet.
   (`cloud_allowed`, default false) and egress log summary.
 - `GET /api/settings`, `PUT /api/settings/languages` — preferences; language
   allow-list update.
+- `GET /api/cloud/settings`, `PUT /api/cloud/settings`, `POST /api/cloud/test` —
+  Trust → Cloud intelligence settings (provider, URL, model, local key, feature
+  toggles: Ask / Review compare / Graph analysis) and connection test; key is
+  never returned by GET (only `api_key_set`).
 
 ### Library / capture / review
 - `GET /api/health` (no auth; status/version/model loaded/waiting count)
@@ -70,8 +79,18 @@ secrets/passwords yet.
   `PATCH/DELETE /api/memories/{memory_id}`, `GET /api/library/overview`,
   `POST /api/library/refresh-index`, `GET /api/spaces/{id}/context`,
   `GET /api/spaces/{id}/brief`, `GET /api/activity`
-- `POST /api/captures` (multipart/text/photo/audio hand-off; idempotent by
-  capture id), `GET /api/captures/{capture_id}/raw`
+- `POST /api/captures` (multipart text/photo/audio/mixed hand-off; repeated
+  `images` + optional `audio` + `text`; idempotent by capture id),
+  `GET /api/captures/{capture_id}/raw?file=<attachment>` (validated against the
+  Capture's own files)
+- `POST /api/captures/{capture_id}/cloud-compare` (requires `{"confirm": true}`,
+  cloud configured, `review_compare` feature enabled; logs `cloud_capture_analysis`)
+- `GET /api/graph?space_id=…`, `POST /api/graph/cloud` (requires confirm +
+  `graph_analysis` feature; logs `cloud_graph_analysis`),
+  `GET /api/graph/report?space_id=…`, `POST /api/graph/apply` (requires confirm;
+  applies a stored proposal locally and logs `cloud_graph_applied`)
+- `GET /api/library/format` (format marker + validation), `GET /api/export`
+  (zip backup including `library.json`)
 - `POST /api/shortcut/capture` (`{"text":"..."}` for Siri/Lock Screen Shortcuts)
 - `POST /api/share` (title/text/url as text Capture)
 - `GET /api/review`, `POST /api/review/actions` (approve/approve_all/move/edit/delete),
@@ -100,7 +119,7 @@ secrets/passwords yet.
 ### UI pages (non-API)
 `/`, `/app/` (phone PWA), `/review`, `/spaces`, `/todos`, `/context`,
 `/activity`, `/ask`, `/search`, `/sources`, `/research`, `/consolidate`,
-`/trust`, `/assistants`, `/pair`, `/report`.
+`/trust`, `/assistants`, `/graph`, `/pair`, `/report`.
 
 ### Response/error conventions
 - JSON errors from FastAPI/store: 4xx for bad request/unknown id/conflict
@@ -116,6 +135,11 @@ secrets/passwords yet.
 - **Cloud opt-in per Space:** `space-policies.json` (`cloud_allowed` false by
   default); a cloud Ask only allowed for that Space and never for Local-only
   items; `cloud_export` event logged with Space/question/model/memory counts.
+- **Cloud feature toggles:** Trust → Cloud intelligence stores local settings in
+  `cloud-settings.json`; Cloud Ask, Review comparison (`cloud_capture_analysis`)
+  and Graph analysis (`cloud_graph_analysis`) are separate feature flags checked
+  server-side. Capture/Graph require explicit confirmation; Graph apply is local
+  only (`cloud_graph_applied`, no egress).
 - **Public web only for Research/Sources:** `outbound_research` logs public
   question/URLs and never Library Memories; `outbound_fetch` logs fetched URL;
   accepted Research writes Memory/To-do/Source only after explicit acceptance.
@@ -140,10 +164,12 @@ secrets/passwords yet.
 - Full peer-to-peer History/multi-device sync is not built yet; ADR 0001 defines
   intended direction.
 
-## 5. Open contracts checklist / TODO
+## 5. Not yet open-sourced contracts
 
-- [ ] Generate OpenAPI JSON/schema from FastAPI app and publish under docs.
-- [ ] JSON Schemas for CaptureMeta/review/Memory/events/sidecars.
-- [ ] Adapter plugin SDK docs/example adapter + contract tests.
-- [ ] CLI/MCP server interface spec (next after companion-core extraction).
-- [ ] Tests proving egress/local-only invariants across all adapters/endpoints.
+These are internal/planned, not yet frozen. Do not build against them yet.
+
+- OpenAPI JSON/schema is served at `/openapi.json` but not yet published under docs.
+- JSON Schemas for CaptureMeta/review/Memory/events/sidecars are not yet published.
+- An adapter plugin SDK (docs, example adapter, contract tests) is planned.
+- A CLI/MCP server interface spec is planned after `companion-core` extraction.
+- Tests proving egress/local-only invariants across every adapter/endpoint are planned.

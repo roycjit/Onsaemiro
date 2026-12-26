@@ -11,9 +11,14 @@
   <nav><a href="/review">Review</a><a href="/todos">To-dos</a><a href="/spaces">Spaces</a><a href="/context">Context</a><a href="/activity">Activity</a><a href="/ask">Ask</a><a href="/search">Search</a><a href="/research">Research</a><a href="/sources">Sources</a><a href="/consolidate">Consolidate</a><a href="/assistants">Assistants</a><a href="/trust">Trust</a><a href="/report">Report</a></nav>
 </header>
 <main>
-  <p>The Base service runs. Pick a page above.</p>
+  <div class="card">
+    <h2>Speak once. It files itself.</h2>
+    <p class="muted">Capture a thought on your phone, review what Companion filed, and ask your Library anything — all on your own Mac.</p>
+    <p><a href="/app/"><button class="primary" type="button">Record a thought</button></a></p>
+  </div>
   <p class="muted small" id="health"></p>
 </main>
+<script src="/common.js"></script>
 <script>
 fetch("/api/health").then(r => r.json()).then(h => {
   document.getElementById("health").textContent =

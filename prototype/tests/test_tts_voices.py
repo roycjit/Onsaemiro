@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The phone chooses a British TTS voice through /api/tts and per-request /api/speak."""
 
 VOICES = [

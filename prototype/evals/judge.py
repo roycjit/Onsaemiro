@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Rubric-based semantic judge for the golden evaluation suite.
 
 Deterministic checks grade the contract (schema, exact fields, citations,

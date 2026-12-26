@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Companion embedded Tailscale tunnel: joins a tailnet with tsnet (userspace,
 // no root or system extension) and reverse-proxies HTTPS from
 // https://<hostname>.<tailnet>.ts.net/ to the local Base at 127.0.0.1:8765.

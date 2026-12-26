@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import Foundation
 
 /// Synthetic public certificates used only by unit tests. No private keys are stored here.

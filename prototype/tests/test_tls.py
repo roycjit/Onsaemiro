@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Ticket: phone app. Home certificates and the HTTPS start."""
 
 from __future__ import annotations

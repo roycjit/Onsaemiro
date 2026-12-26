@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import SwiftUI
 
 struct RootView: View {
@@ -40,7 +41,7 @@ struct MainTabsView: View {
             QuickChatView()
                 .tabItem { Label("Ask", systemImage: "text.bubble") }
             PackView()
-                .tabItem { Label("Pack", systemImage: "shippingbox") }
+                .tabItem { Label("Offline", systemImage: "shippingbox") }
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }
@@ -52,7 +53,7 @@ struct MainTabsView: View {
             }
         }
         .sheet(isPresented: $showingReconnect) {
-            PairingView(title: "Reconnect your Base", initialBase: model.baseOrigin ?? "")
+            PairingView(title: "Reconnect your Mac", initialBase: model.baseOrigin ?? "")
         }
     }
 }
@@ -63,7 +64,7 @@ private struct ReconnectBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label {
-                Text("Base connection lost. Reconnect to sync and send Captures.")
+                Text("Mac connection lost. Reconnect to sync and send Captures.")
                     .font(.subheadline)
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -77,7 +78,7 @@ private struct ReconnectBanner: View {
                     .frame(minWidth: 88, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
-            .accessibilityHint("Opens pairing to reconnect your Base")
+            .accessibilityHint("Opens pairing to reconnect your Mac")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

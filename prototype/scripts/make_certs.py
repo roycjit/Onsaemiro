@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Make the home certificates for HTTPS: python scripts/make_certs.py <Base address> [...]
 
 Writes into certs/ (or --out):

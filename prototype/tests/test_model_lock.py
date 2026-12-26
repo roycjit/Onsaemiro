@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The shared model lock lets Ask jump ahead of queued Processing."""
 
 import threading

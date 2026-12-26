@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Narrow, deterministic/conditional guards for text filing (Stage A2).
 
 Two residual Qwen3.5-9B failures are handled without changing the model:

@@ -1,23 +1,35 @@
 [project]
 name = "companion"
 version = "0.1.0"
-description = "Companion phase-0 prototype: the Base service on the laptop"
+description = "Companion: a private, local-first AI companion (the Base service)"
 requires-python = ">=3.11"
+# Keep this list in sync with requirements.txt (this file is the source of truth).
 dependencies = [
     "fastapi",
     "uvicorn",
     "python-multipart",
     "httpx",
     "pyyaml",
+    "cryptography",
     "tzdata",
+    "faster-whisper",
+    # av<17: faster-whisper 1.2.1 passes metadata_errors, which PyAV 19 removed
+    "av<17",
+    "piper-tts",
+    "kokoro-onnx",
 ]
 
 [project.optional-dependencies]
-# av<17: faster-whisper 1.2.1 passes metadata_errors, which PyAV 19 removed
-models = ["faster-whisper", "av<17", "piper-tts"]
-test = ["pytest"]
+test = ["pytest", "ruff", "detect-secrets"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
 markers = ["slow: runs against the real models on this laptop (skipped unless --slow is given)"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["F", "E9"]

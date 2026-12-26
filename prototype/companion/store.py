@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The Library store: the only module that touches the Library folder.
 
 `LibraryStore` holds the behaviour every version shares. `FileLibraryStore` keeps
@@ -33,6 +34,8 @@ from pathlib import Path
 
 import yaml
 
+from . import __version__
+from .library_format import ensure_marker
 from .models import CaptureMeta, Memory, Proposal, ReviewAction, Source, Todo
 from .spaces import TEMPLATE, UNSURE, UNSURE_ID, Space, parse_spaces, slugify
 
@@ -40,6 +43,18 @@ TODO_FILE = "To-dos.md"
 SPACE_INDEX_PREFIX = "space-"
 # A Capture id is also a folder and file name: no separators, no "..".
 CAPTURE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
+SOURCE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
+
+
+def _check_source_id(source_id: str) -> str:
+    if not SOURCE_ID.match(source_id or "") or ".." in source_id:
+        raise NotFound(f"no Source {source_id}")
+    return source_id
+
+
+def _check_raw_filename(filename: str) -> None:
+    if not filename or "/" in filename or "\\" in filename or filename in (".", ".."):
+        raise StoreError(f"invalid raw filename {filename!r}")
 
 
 def space_index_name(space: Space) -> str:
@@ -93,11 +108,17 @@ class LibraryStore(ABC):
     @abstractmethod
     def _spaces_text(self) -> str: ...
     @abstractmethod
+    def _write_spaces_text(self, text: str) -> None: ...
+    @abstractmethod
     def _read_meta(self, capture_id: str) -> CaptureMeta | None: ...
     @abstractmethod
     def _write_meta(self, meta: CaptureMeta) -> None: ...
     @abstractmethod
     def _all_metas(self) -> list[CaptureMeta]: ...
+    @abstractmethod
+    def _write_file(self, meta: CaptureMeta, filename: str, content: bytes) -> None: ...
+    @abstractmethod
+    def _read_file(self, meta: CaptureMeta, filename: str) -> bytes: ...
     @abstractmethod
     def _write_raw(self, meta: CaptureMeta, raw: bytes) -> None: ...
     @abstractmethod
@@ -151,15 +172,40 @@ class LibraryStore(ABC):
     def space_ids(self) -> list[str]:
         return [s.id for s in self.load_spaces()] + [UNSURE_ID]
 
+    def ensure_space(self, space_id: str, name: str, kind: str, inside: str = "", outside: str = "") -> bool:
+        """Add a Space to spaces.md if it does not exist yet. Returns True if created."""
+        existing = {s.id for s in self.load_spaces()}
+        if space_id in existing:
+            return False
+        if kind not in ("Project", "Area", "Resource"):
+            kind = "Project"
+        clean_name = " ".join(str(name or space_id).split()) or space_id
+        clean_inside = " ".join(str(inside or "").split())
+        clean_outside = " ".join(str(outside or "").split())
+        block = f"## {clean_name}\n- kind: {kind}\n- in: {clean_inside or 'items for this Space'}\n- out: {clean_outside or 'other topics'}\n"
+        current = self._spaces_text().rstrip()
+        text = (current + "\n\n" + block) if current else ("# Spaces\n\n" + block)
+        self._write_spaces_text(text)
+        self.load_spaces()
+        return True
+
     # --- Captures ------------------------------------------------------------
     def store_capture(self, meta: CaptureMeta, raw: bytes) -> str:
         """Store a raw Capture once. Returns "stored" or "duplicate"."""
+        return self.store_capture_files(meta, {meta.raw_file: raw})
+
+    def store_capture_files(self, meta: CaptureMeta, files: dict[str, bytes]) -> str:
+        """Store one or more raw files of a Capture once. Returns "stored" or "duplicate"."""
         if not CAPTURE_ID.match(meta.id) or ".." in meta.id:
             raise StoreError(f"invalid capture id {meta.id!r}")
+        if not files:
+            raise StoreError("a Capture needs at least one raw file")
         with self._lock:
             if self._read_meta(meta.id) is not None:
                 return "duplicate"
-            self._write_raw(meta, raw)
+            for filename, content in files.items():
+                _check_raw_filename(filename)
+                self._write_file(meta, filename, content)
             self._write_meta(meta)
             return "stored"
 
@@ -172,7 +218,26 @@ class LibraryStore(ABC):
         return meta
 
     def read_raw(self, capture_id: str) -> bytes:
-        return self._read_raw(self.get_capture(capture_id))
+        meta = self.get_capture(capture_id)
+        return self._read_raw(meta)
+
+    def read_file(self, capture_id: str, filename: str) -> bytes:
+        """Read one raw file of a Capture (validated against its raw_file/attachments)."""
+        meta = self.get_capture(capture_id)
+        _check_raw_filename(filename)
+        allowed = {meta.raw_file, *(a.file for a in meta.attachments)}
+        if filename not in allowed:
+            raise NotFound(f"no raw file {filename} for Capture {capture_id}")
+        return self._read_file(meta, filename)
+
+    def save_cloud_analysis(self, capture_id: str, analysis: dict) -> CaptureMeta:
+        return self._update_meta(capture_id, cloud_analysis=analysis)
+
+    def proposals_for(self, capture_id: str) -> list[Proposal]:
+        """All proposals in the review file for a Capture (any status)."""
+        self.get_capture(capture_id)
+        review = self._read_review(capture_id)
+        return [Proposal.model_validate(p) for p in (review or {}).get("proposals", [])]
 
     def list_waiting(self) -> list[CaptureMeta]:
         return sorted((m for m in self._all_metas() if m.status == "waiting"), key=lambda m: m.captured_at)
@@ -372,14 +437,13 @@ class LibraryStore(ABC):
         with self._lock:
             self._append_event_line(json.dumps(event, ensure_ascii=False, default=str))
 
+    def _parsed_events(self) -> list[dict]:
+        return _parse_event_lines(self._event_lines())
+
     def read_events(self, start: dt.datetime | None = None, end: dt.datetime | None = None) -> list[dict]:
         out = []
-        for line in self._event_lines():
-            line = line.strip()
-            if not line:
-                continue
+        for event in self._parsed_events():
             try:
-                event = json.loads(line)
                 when = dt.datetime.fromisoformat(event["time"])
             except (ValueError, KeyError, TypeError):
                 continue
@@ -389,6 +453,23 @@ class LibraryStore(ABC):
                 continue
             out.append(event)
         return out
+
+
+def _parse_event_lines(lines: list[str]) -> list[dict]:
+    out = []
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            event = json.loads(line)
+            if not isinstance(event, dict) or "time" not in event:
+                continue
+            dt.datetime.fromisoformat(event["time"])
+        except (ValueError, KeyError, TypeError):
+            continue
+        out.append(event)
+    return out
 
 
 # --- Memory files -------------------------------------------------------------
@@ -477,6 +558,11 @@ class FileLibraryStore(LibraryStore):
         super().__init__()
         self.root = Path(root)
         self.clock = clock
+        # Parsed caches keyed by file mtime/size, so repeated reads (worker,
+        # health poll, Ask, search) do not re-parse the whole Library.
+        self._meta_cache: dict[str, tuple[int, int, CaptureMeta]] = {}
+        self._memory_cache: dict[str, tuple[int, int, Memory]] = {}
+        self._events_cache: tuple[int, int, list[dict]] | None = None
 
     @property
     def spaces_file(self) -> Path:
@@ -491,6 +577,7 @@ class FileLibraryStore(LibraryStore):
 
     def ensure_layout(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
+        ensure_marker(self.root, self.clock, app_version=__version__)
         if not self.spaces_file.exists():
             self.spaces_file.write_text(TEMPLATE, encoding="utf-8")
         for sub in ("captures", "review", "Sources", f"Spaces/{UNSURE_ID}"):
@@ -511,13 +598,23 @@ class FileLibraryStore(LibraryStore):
             return ""
         return self.spaces_file.read_text(encoding="utf-8")
 
+    def _write_spaces_text(self, text: str) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        _atomic_write(self.spaces_file, text)
+
     def _capture_dir(self, capture_id: str) -> Path:
         return self.root / "captures" / capture_id
 
     def _read_meta(self, capture_id: str) -> CaptureMeta | None:
         path = self._capture_dir(capture_id) / "meta.json"
-        if not path.exists():
+        try:
+            stat_result = path.stat()
+        except FileNotFoundError:
             return None
+        with self._lock:
+            cached = self._meta_cache.get(capture_id)
+        if cached and cached[0] == stat_result.st_mtime_ns and cached[1] == stat_result.st_size:
+            return cached[2]
         # On Windows a read during the atomic replace in _write_meta fails for a moment.
         for attempt in range(5):
             try:
@@ -527,7 +624,10 @@ class FileLibraryStore(LibraryStore):
                 if attempt == 4:
                     raise
                 time.sleep(0.02)
-        return CaptureMeta.model_validate_json(text)
+        meta = CaptureMeta.model_validate_json(text)
+        with self._lock:
+            self._meta_cache[capture_id] = (stat_result.st_mtime_ns, stat_result.st_size, meta)
+        return meta
 
     def _write_meta(self, meta: CaptureMeta) -> None:
         d = self._capture_dir(meta.id)
@@ -545,13 +645,19 @@ class FileLibraryStore(LibraryStore):
                 metas.append(meta)
         return metas
 
-    def _write_raw(self, meta: CaptureMeta, raw: bytes) -> None:
+    def _write_file(self, meta: CaptureMeta, filename: str, content: bytes) -> None:
         d = self._capture_dir(meta.id)
         d.mkdir(parents=True, exist_ok=True)
-        (d / meta.raw_file).write_bytes(raw)
+        (d / filename).write_bytes(content)
+
+    def _read_file(self, meta: CaptureMeta, filename: str) -> bytes:
+        return (self._capture_dir(meta.id) / filename).read_bytes()
+
+    def _write_raw(self, meta: CaptureMeta, raw: bytes) -> None:
+        self._write_file(meta, meta.raw_file, raw)
 
     def _read_raw(self, meta: CaptureMeta) -> bytes:
-        return (self._capture_dir(meta.id) / meta.raw_file).read_bytes()
+        return self._read_file(meta, meta.raw_file)
 
     def _review_path(self, capture_id: str) -> Path:
         return self.root / "review" / f"{capture_id}.json"
@@ -598,8 +704,20 @@ class FileLibraryStore(LibraryStore):
         for path in sorted(d.glob("*.md")):
             if path.name == TODO_FILE:
                 continue
-            mtime = dt.date.fromtimestamp(path.stat().st_mtime)
-            memory = parse_memory(path.read_text(encoding="utf-8"), space_id, path.stem, mtime)
+            try:
+                stat_result = path.stat()
+            except FileNotFoundError:
+                continue
+            key = str(path)
+            with self._lock:
+                cached = self._memory_cache.get(key)
+            if cached and cached[0] == stat_result.st_mtime_ns and cached[1] == stat_result.st_size:
+                memory = cached[2]
+            else:
+                mtime = dt.date.fromtimestamp(stat_result.st_mtime)
+                memory = parse_memory(path.read_text(encoding="utf-8"), space_id, path.stem, mtime)
+                with self._lock:
+                    self._memory_cache[key] = (stat_result.st_mtime_ns, stat_result.st_size, memory)
             # Skip derived notes: the Space index and the Brief.
             if path.name == "Brief.md" or memory.type in ("space", "brief") or memory.id.startswith(SPACE_INDEX_PREFIX):
                 continue
@@ -659,7 +777,14 @@ class FileLibraryStore(LibraryStore):
                     lines.append(f"- [{mark}] {todo.text}")
                 lines += ["", f"[[Spaces/{space.id}/To-dos|Open the To-do checklist]]"]
             index_path = d / space_index_name(space)
-            _atomic_write(index_path, "\n".join(lines).rstrip() + "\n")
+            index_text = "\n".join(lines).rstrip() + "\n"
+            if index_path.is_file():
+                try:
+                    if index_path.read_text(encoding="utf-8") == index_text:
+                        return
+                except OSError:
+                    pass
+            _atomic_write(index_path, index_text)
 
     def _find_memory_path(self, memory_id: str) -> tuple[Path, Memory]:
         for space_id in self.space_ids():
@@ -704,6 +829,9 @@ class FileLibraryStore(LibraryStore):
 
     def set_todo_done(self, space_id: str, index: int, done: bool) -> Todo:
         with self._lock:
+            known = {space.id for space in [*parse_spaces(self._spaces_text()), UNSURE]}
+            if space_id not in known:
+                raise NotFound(f"no Space {space_id!r}")
             path = self.space_dir(space_id) / TODO_FILE
             if not path.is_file():
                 raise NotFound(f"no To-dos in Space {space_id!r}")
@@ -725,6 +853,7 @@ class FileLibraryStore(LibraryStore):
             raise NotFound(f"no To-do {index} in Space {space_id!r}")
 
     def _source_path(self, source_id: str) -> Path:
+        _check_source_id(source_id)
         return self.root / "Sources" / f"{source_id}.md"
 
     def save_source(self, source: Source) -> None:
@@ -826,6 +955,21 @@ class FileLibraryStore(LibraryStore):
             return []
         return self.events_file.read_text(encoding="utf-8").splitlines()
 
+    def _parsed_events(self) -> list[dict]:
+        path = self.events_file
+        try:
+            stat_result = path.stat()
+        except FileNotFoundError:
+            return []
+        with self._lock:
+            cached = self._events_cache
+        if cached and cached[0] == stat_result.st_mtime_ns and cached[1] == stat_result.st_size:
+            return list(cached[2])
+        events = _parse_event_lines(path.read_text(encoding="utf-8").splitlines())
+        with self._lock:
+            self._events_cache = (stat_result.st_mtime_ns, stat_result.st_size, events)
+        return list(events)
+
 
 def _atomic_write(path: Path, text: str) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
@@ -842,6 +986,7 @@ class InMemoryLibraryStore(LibraryStore):
         self.spaces_text = spaces_text
         self.metas: dict[str, CaptureMeta] = {}
         self.raws: dict[str, bytes] = {}
+        self.raw_files: dict[str, dict[str, bytes]] = {}
         self.reviews: dict[str, dict] = {}
         self.memories: dict[str, list[Memory]] = {}
         self.todos: dict[str, list[Todo]] = {}
@@ -852,6 +997,9 @@ class InMemoryLibraryStore(LibraryStore):
     def _spaces_text(self) -> str:
         return self.spaces_text
 
+    def _write_spaces_text(self, text: str) -> None:
+        self.spaces_text = text
+
     def _read_meta(self, capture_id):
         return self.metas.get(capture_id)
 
@@ -861,11 +1009,20 @@ class InMemoryLibraryStore(LibraryStore):
     def _all_metas(self):
         return list(self.metas.values())
 
+    def _write_file(self, meta, filename, content):
+        self.raw_files.setdefault(meta.id, {})[filename] = bytes(content)
+
+    def _read_file(self, meta, filename):
+        return self.raw_files[meta.id][filename]
+
     def _write_raw(self, meta, raw):
         self.raws[meta.id] = bytes(raw)
+        self._write_file(meta, meta.raw_file, raw)
 
     def _read_raw(self, meta):
-        return self.raws[meta.id]
+        if meta.id in self.raws:
+            return self.raws[meta.id]
+        return self.raw_files[meta.id][meta.raw_file]
 
     def _read_review(self, capture_id):
         review = self.reviews.get(capture_id)
@@ -903,9 +1060,11 @@ class InMemoryLibraryStore(LibraryStore):
         return old
 
     def save_source(self, source):
+        _check_source_id(source.id)
         self.sources[source.id] = source.model_copy(deep=True)
 
     def get_source(self, source_id):
+        _check_source_id(source_id)
         if source_id not in self.sources:
             raise NotFound(f"no Source {source_id}")
         return self.sources[source_id].model_copy(deep=True)

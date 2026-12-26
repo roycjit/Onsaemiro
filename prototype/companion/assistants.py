@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Local scheduled assistants: a question for a Space run on the Base."""
 
 from __future__ import annotations

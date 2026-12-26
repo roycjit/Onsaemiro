@@ -13,7 +13,7 @@ Requirements: an Apple Silicon Mac (M1 or later) with at least 16 GB of memory. 
 ```sh
 ollama pull qwen3.5:9b
 cd ~
-git clone https://github.com/your-org/companion.git
+git clone https://github.com/<your-org>/companion.git
 ```
 
 ## 2. Install the service

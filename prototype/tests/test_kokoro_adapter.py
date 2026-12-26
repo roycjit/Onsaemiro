@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """KokoroSpeech: British English WAV synthesis, lazy loading, Piper fallback, config wiring."""
 
 from __future__ import annotations
@@ -7,7 +8,6 @@ import struct
 import sys
 import types
 import wave
-from pathlib import Path
 
 import numpy as np
 import pytest

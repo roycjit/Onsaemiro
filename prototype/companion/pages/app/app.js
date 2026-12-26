@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Companion phone app: Capture (offline outbox), Review, Ask and Report.
 // Talks only to the Base that served it. The token lives in this app's localStorage.
 "use strict";
@@ -36,7 +37,7 @@ async function claimPairingCode(rawCode) {
     localStorage.setItem("companionDevice", JSON.stringify(data.device || null));
     return { ok: true, device: data.device || null };
   } catch (e) {
-    return { ok: false, error: "Could not reach the Base to pair. Check your connection." };
+    return { ok: false, error: "Could not reach your Mac to pair. Check your connection." };
   }
 }
 
@@ -106,7 +107,7 @@ async function api(path, { method = "GET", json, body, timeout = 15000 } = {}) {
     } else {
       await checkHealth({ retries: 2, retryDelay: 1000, timeout: 6000 });
     }
-    if (!r) throw new ApiError("The Base does not answer. Check your connection.", 0);
+    if (!r) throw new ApiError("Your Mac does not answer. Check your connection.", 0);
   }
   setReachable(true);
   if (r.status === 401) {
@@ -178,7 +179,7 @@ function showTab(tab, { quiet = false } = {}) {
   if (tab !== "capture" && state.reachable === false) {
     const name = { review: "Review", ask: "Ask", search: "Search", report: "The report" }[tab];
     $("away-title").textContent = "Not at home";
-    $("away-text").textContent = `${name} needs home Wi-Fi or Tailscale connected on this phone. Capture still works: it keeps everything until you are back.`;
+    $("away-text").textContent = `${name} needs home Wi-Fi (or Tailscale) on this phone. Capture still works: it keeps everything until you are back.`;
     showView("view-away");
     return;
   }
@@ -304,19 +305,19 @@ async function loadVoices() {
   } catch (e) { /* keep cached list */ }
 }
 function openSettings() {
-  $("settings-base").textContent = `Current Base: ${currentBaseUrl()}`;
+  $("settings-base").textContent = `Current Mac: ${currentBaseUrl()}`;
   if ($("shortcut-url")) $("shortcut-url").textContent = location.origin + "/api/shortcut/capture";
   $("settings-base-input").value = currentBaseUrl();
   $("settings-token-input").value = localStorage.getItem(TOKEN_KEY) || "";
   if ($("settings-device")) {
     let dev = null;
     try { dev = JSON.parse(localStorage.getItem("companionDevice") || "null"); } catch (e) { dev = null; }
-    $("settings-device").textContent = dev && dev.name ? `This device is paired as ${dev.name}.` : "Paired to this Base.";
+    $("settings-device").textContent = dev && dev.name ? `This device is paired as ${dev.name}.` : "Paired with your Mac.";
   }
   document.querySelectorAll('#settings input[name="tts"]').forEach((r) => { r.checked = r.value === ttsSource(); });
   $("tts-note").textContent = localTtsAvailable()
-    ? "Choose either to compare. Base TTS is a natural British voice on the Mac (Kokoro); This phone uses its built-in speech engine."
-    : "Local TTS is not available here; Base TTS will be used.";
+    ? "Choose either to compare. Mac voice is a natural British voice on your Mac (Kokoro); This phone uses its built-in speech engine."
+    : "Local speech is not available here; Mac voice will be used.";
   const cached = cachedProvisions();
   if (cached) renderProvisions(cached); else $("provision-list").innerHTML = "";
   renderVoices(cachedVoices());
@@ -352,7 +353,7 @@ if ($("pair-code-save")) $("pair-code-save").addEventListener("click", async () 
   note($("pair-msg"), "Paired.", "ok");
   $("settings").close();
   showTab("capture");
-  note($("capture-msg"), result.device ? `Paired with your Base as ${result.device.name}.` : "Paired with your Base.", "ok");
+  note($("capture-msg"), result.device ? `Paired with your Mac as ${result.device.name}.` : "Paired with your Mac.", "ok");
   await checkHealth();
   clientHello(true);
 });
@@ -420,16 +421,42 @@ function isoWithOffset(d = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${sign}${pad(Math.trunc(off / 60))}:${pad(off % 60)}`;
 }
 
-async function addCapture(item) {
+function newCaptureRecord(item) {
+  return { id: newCaptureId(), captured_at: isoWithOffset(), tries: 0, error: null, ...item };
+}
+
+async function queueCapture(record) {
   try {
-    await outboxPut({ id: newCaptureId(), captured_at: isoWithOffset(), tries: 0, error: null, ...item });
+    await outboxPut(record);
   } catch (e) {
-    note($("capture-msg"), "The phone could not store this Capture. Free some storage, then try again.", "error");
+    note($("capture-msg"), "This device could not store this Capture. Free some storage, then try again.", "error");
     return false;
   }
   await renderOutbox();
-  syncOutbox();
   return true;
+}
+
+function captureFormData(item) {
+  const form = new FormData();
+  form.append("capture_id", item.id);
+  form.append("kind", item.kind);
+  form.append("captured_at", item.captured_at);
+  if (item.template && item.template !== "standard") form.append("template", item.template);
+  if (item.context) form.append("context", item.context);
+  if (item.kind === "text") {
+    form.append("text", item.text);
+  } else if (item.kind === "photo") {
+    form.append("image", item.image, item.filename);
+    if (item.text) form.append("text", item.text);
+  } else if (item.kind === "voice") {
+    form.append("audio", item.audio, item.filename);
+    if (item.text) form.append("text", item.text);
+  } else if (item.kind === "mixed") {
+    if (item.text) form.append("text", item.text);
+    for (const photo of item.images || []) form.append("images", photo.blob, photo.filename);
+    if (item.audio) form.append("audio", item.audio, item.audioFilename || "capture.m4a");
+  }
+  return form;
 }
 
 function sentToday() {
@@ -447,17 +474,7 @@ async function syncOutbox() {
   try {
     const items = (await outboxAll()).filter((i) => !i.error).sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
     for (const item of items) {
-      const form = new FormData();
-      form.append("capture_id", item.id);
-      form.append("kind", item.kind);
-      form.append("captured_at", item.captured_at);
-      if (item.template && item.template !== "standard") form.append("template", item.template);
-      if (item.context) form.append("context", item.context);
-      if (item.kind === "text") form.append("text", item.text);
-      else if (item.kind === "photo") {
-        form.append("image", item.image, item.filename);
-        if (item.text) form.append("text", item.text);
-      } else form.append("audio", item.audio, item.filename);
+      const form = captureFormData(item);
       try {
         await api("/api/captures", { method: "POST", body: form, timeout: 60000 });
         await outboxDelete(item.id); // "stored" and "duplicate" both mean the Base has it
@@ -469,7 +486,6 @@ async function syncOutbox() {
         }
         break; // away, or the Base is busy: try again on the next trigger
       }
-      await renderOutbox();
     }
   } catch (e) {
     note($("capture-msg"), "The outbox could not be read: " + e.message, "error");
@@ -477,6 +493,17 @@ async function syncOutbox() {
     syncing = false;
     renderOutbox();
   }
+}
+
+function outboxPreview(item) {
+  if (item.kind === "text") return item.text || "Text";
+  if (item.kind === "voice") return `Voice note${item.seconds ? ` · ${item.seconds} s` : ""}`;
+  if (item.kind === "photo") return item.text ? `Photo · ${item.text}` : "Photo";
+  const bits = [];
+  if ((item.images || []).length) bits.push(`${item.images.length} photo${item.images.length === 1 ? "" : "s"}`);
+  if (item.audio) bits.push("voice note");
+  if (item.text) bits.push(item.text);
+  return bits.join(" · ") || "Capture";
 }
 
 async function renderOutbox() {
@@ -496,11 +523,9 @@ async function renderOutbox() {
   $("outbox-list").innerHTML = items.length
     ? items.map((i) => {
         const time = Number(i.id.split("-")[1]);
-        const preview = i.kind === "text" ? i.text
-          : i.kind === "photo" ? (i.text ? `Photo · ${i.text}` : "Photo")
-          : `Voice note${i.seconds ? ` · ${i.seconds} s` : ""}`;
+        const preview = outboxPreview(i);
         return `<li class="${i.error ? "rejected" : ""}" data-id="${esc(i.id)}">
-          <span class="kind">${icon(i.kind === "text" ? "edit" : i.kind === "photo" ? "photo" : "mic")}</span>
+          <span class="kind">${icon(i.kind === "text" ? "edit" : i.kind === "voice" ? "mic" : "photo")}</span>
           <span class="what"><div class="preview">${esc(preview)}</div>
             <div class="when">${esc(when(new Date(time).toISOString()))}${i.error ? ` · Rejected: ${esc(i.error)}` : ""}</div></span>
           ${i.error
@@ -508,7 +533,7 @@ async function renderOutbox() {
             : `<span class="state">Waiting</span>`}
         </li>`;
       }).join("")
-    : `<li class="outbox-empty">Nothing waiting. Captures wait here until the phone reaches the Base at home.</li>`;
+    : `<li class="outbox-empty">Nothing waiting. Captures wait here until the phone reaches your Mac at home.</li>`;
 }
 
 $("outbox-list").addEventListener("click", async (e) => {
@@ -524,7 +549,7 @@ $("outbox-open").addEventListener("click", () => {
 $("outbox-close").addEventListener("click", () => $("outbox-sheet").close());
 $("outbox-sheet").addEventListener("click", (e) => { if (e.target === $("outbox-sheet")) $("outbox-sheet").close(); });
 
-// --- Capture: voice ----------------------------------------------------------------
+// --- Capture: unified multimodal composer -----------------------------------------
 
 function recordingType() {
   if (!window.MediaRecorder) return null;
@@ -559,100 +584,353 @@ function makeRecorder(stream) {
   return { rec, done, filename: type.filename };
 }
 
-const capture = { recording: null, started: 0, timer: 0 };
+const pending = { photos: [], audio: null, audioUrl: null, audioFilename: "capture.m4a", audioSeconds: 0 };
+const capture = { recording: null, started: 0, timer: 0, state: null, pendingItem: null, controller: null };
+const STATE_ICONS = {
+  offline: `<svg><use href="#i-wifi-off"/></svg>`,
+  saved: `<svg><use href="#i-check"/></svg>`,
+  upload: `<span class="spinner"></span>`,
+};
 
-function setRecordUi(on) {
-  $("record").setAttribute("aria-pressed", String(on));
-  $("record").setAttribute("aria-label", on ? "Stop and save" : "Record a voice Capture");
-  clearInterval(capture.timer);
-  if (on) {
-    const tick = () => {
-      const s = Math.floor((Date.now() - capture.started) / 1000);
-      $("record-label").textContent = `Recording · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} · tap to save`;
-    };
-    tick();
-    capture.timer = setInterval(tick, 500);
-  } else {
-    $("record-label").textContent = "Tap to record";
-  }
+function fmtTime(seconds) {
+  const s = Math.max(0, Math.round(seconds || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-$("record").addEventListener("click", async () => {
-  note($("capture-msg"), "");
-  if (capture.recording) {
-    const { rec, done, filename } = capture.recording;
-    capture.recording = null;
-    setRecordUi(false);
-    rec.stop();
-    const blob = await done;
-    const seconds = Math.max(1, Math.round((Date.now() - capture.started) / 1000));
-    if (blob.size < 200) { note($("capture-msg"), "The recording was empty. Try again.", "error"); return; }
-    const template = $("template-select") ? $("template-select").value : "standard";
-    if (await addCapture({ kind: "voice", audio: blob, filename, seconds, template, context: state.calendarContext || undefined })) note($("capture-msg"), "Saved.", "ok");
+function hasComposerContent() {
+  return !!(($("text-input") && $("text-input").value.trim()) || pending.photos.length || pending.audio);
+}
+
+function syncSaveButton() {
+  const ready = hasComposerContent();
+  $("text-save").disabled = !ready;
+  const status = $("ready-status");
+  if (status) status.hidden = !ready;
+}
+
+function bindStateButtons() {
+  const stateEl = $("capture-state");
+  stateEl.querySelectorAll("[data-state-act]").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const act = b.dataset.stateAct;
+      if (act === "rec-stop") return stopVoiceRecording(true);
+      if (act === "rec-cancel") return stopVoiceRecording(false);
+      if (act === "upload-cancel") {
+        if (capture.controller) capture.controller.abort();
+        capture.controller = null;
+        showCaptureState(null);
+        return;
+      }
+      if (act === "offline-remove") {
+        clearComposer();
+        showCaptureState(null);
+        return;
+      }
+      if (act === "offline-save") {
+        const record = capture.pendingItem;
+        if (record && await queueCapture(record)) {
+          clearComposer();
+          showCaptureState("saved", { ...record, outbox: true });
+        }
+        return;
+      }
+      if (act === "saved-view") {
+        showCaptureState(null);
+        if (document.documentElement.classList.contains("app-shell")) location.href = "/review";
+        else showTab("review");
+        return;
+      }
+      if (act === "saved-again") {
+        showCaptureState(null);
+        syncSaveButton();
+      }
+    });
+  });
+}
+
+function showCaptureState(mode, item = null) {
+  capture.state = mode;
+  capture.pendingItem = item;
+  const stateEl = $("capture-state");
+  const form = $("text-form");
+  if (!mode) {
+    stateEl.hidden = true;
+    stateEl.innerHTML = "";
+    stateEl.removeAttribute("data-state");
+    form.hidden = false;
+    syncSaveButton();
     return;
   }
+  form.hidden = true;
+  stateEl.hidden = false;
+  stateEl.dataset.state = mode;
+  if (mode === "recording") {
+    stateEl.innerHTML = `<div class="state-inner state-recording">
+      <div class="recording-orb"><span class="recording-ring"></span>${icon("mic")}</div>
+      <div id="record-timer" class="state-timer">00:00</div>
+      <button type="button" class="state-btn stop-btn" data-state-act="rec-stop"><span class="stop-square"></span>Stop</button>
+      <button type="button" class="state-btn soft-btn" data-state-act="rec-cancel">Cancel</button>
+    </div>`;
+  } else if (mode === "uploading") {
+    stateEl.innerHTML = `<div class="state-inner">
+      <div class="state-icon upload-icon"><span class="spinner"></span></div>
+      <div class="state-title">Uploading...</div>
+      <p class="state-sub">This may take a moment</p>
+      <button type="button" class="state-btn soft-btn" data-state-act="upload-cancel">Cancel</button>
+    </div>`;
+  } else if (mode === "offline") {
+    stateEl.innerHTML = `<div class="state-inner">
+      <div class="state-icon offline-icon"><svg><use href="#i-wifi-off"/></svg></div>
+      <div class="state-title">You're offline</div>
+      <p class="state-sub">Your capture will be saved in your outbox and sent when you're back online.</p>
+      <div class="state-actions">
+        <button type="button" class="state-btn soft-btn" data-state-act="offline-remove">Remove</button>
+        <button type="button" class="state-btn primary-btn" data-state-act="offline-save">Save to Outbox</button>
+      </div>
+    </div>`;
+  } else if (mode === "saved") {
+    stateEl.innerHTML = `<div class="state-inner">
+      <div class="state-icon saved-icon"><svg><use href="#i-check"/></svg></div>
+      <div class="state-title">Saved!</div>
+      <p class="state-sub">${item && item.outbox ? "Saved to outbox. It will send when you're back online." : "Your capture is ready."}</p>
+      <button type="button" class="state-btn soft-btn" data-state-act="saved-view">View</button>
+      <button type="button" class="state-btn ghost-btn" data-state-act="saved-again">Capture another</button>
+    </div>`;
+  }
+  bindStateButtons();
+}
+
+function updateRecordTimer() {
+  const el = $("record-timer");
+  if (el) el.textContent = fmtTime((Date.now() - capture.started) / 1000);
+}
+
+async function startVoiceRecording() {
+  note($("capture-msg"), "");
   if (!recordingType()) { note($("capture-msg"), "This browser cannot record. Write it down instead.", "error"); return; }
   try {
     const stream = await openMic();
     capture.started = Date.now();
     capture.recording = makeRecorder(stream);
-    setRecordUi(true);
+    $("record").setAttribute("aria-pressed", "true");
+    showCaptureState("recording");
+    clearInterval(capture.timer);
+    capture.timer = setInterval(updateRecordTimer, 250);
+    updateRecordTimer();
   } catch (e) {
     note($("capture-msg"), e.message, "error");
   }
-});
-
-// --- Capture: text and photo -------------------------------------------------------
-
-const pendingPhoto = { file: null, filename: "photo.jpg", url: null };
-
-function syncSaveButton() {
-  $("text-save").disabled = !pendingPhoto.file && !$("text-input").value.trim();
 }
 
-function setPendingPhoto(file) {
-  if (pendingPhoto.url) URL.revokeObjectURL(pendingPhoto.url);
-  pendingPhoto.file = file || null;
-  pendingPhoto.url = file ? URL.createObjectURL(file) : null;
-  if (file) {
+async function stopVoiceRecording(save) {
+  clearInterval(capture.timer);
+  const current = capture.recording;
+  capture.recording = null;
+  $("record").setAttribute("aria-pressed", "false");
+  if (!current) { showCaptureState(null); return; }
+  current.rec.stop();
+  const blob = await current.done;
+  if (!save) { showCaptureState(null); return; }
+  if (blob.size < 200) {
+    showCaptureState(null);
+    note($("capture-msg"), "The recording was empty. Try again.", "error");
+    return;
+  }
+  setAudioPreview(blob, current.filename, Math.max(1, Math.round((Date.now() - capture.started) / 1000)));
+  showCaptureState(null);
+}
+
+function renderPhotos() {
+  const wrap = $("photo-preview");
+  const thumbs = $("photo-thumbs");
+  if (!wrap || !thumbs) return;
+  wrap.hidden = !pending.photos.length;
+  thumbs.innerHTML = pending.photos.map((p, idx) =>
+    `<div class="photo-tile"><img src="${p.url}" alt="Photo ${idx + 1}">
+      <button type="button" class="photo-tile-remove" data-remove-photo="${idx}" aria-label="Remove photo ${idx + 1}"><svg><use href="#i-x"/></svg></button>
+    </div>`).join("");
+}
+
+function addPhotoFiles(fileList) {
+  const accepted = Array.from(fileList || []).filter((file) =>
+    file && ((file.type || "").startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name || "")));
+  for (const file of accepted) {
     const ext = ((file.name || "").toLowerCase().match(/\.(jpe?g|png|webp|gif|heic|heif)$/) || [""])[0]
       || (file.type === "image/png" ? ".png" : file.type === "image/webp" ? ".webp" : ".jpg");
-    pendingPhoto.filename = "photo" + ext;
-    $("photo-thumb").src = pendingPhoto.url;
-  } else {
-    $("photo-thumb").removeAttribute("src");
+    pending.photos.push({ file, filename: `photo-${pending.photos.length + 1}${ext}`, url: URL.createObjectURL(file) });
   }
-  $("photo-preview").hidden = !file;
+  renderPhotos();
+  syncSaveButton();
+}
+
+function removePhoto(index) {
+  const [removed] = pending.photos.splice(index, 1);
+  if (removed) URL.revokeObjectURL(removed.url);
+  renderPhotos();
+  syncSaveButton();
+}
+
+function setAudioPreview(blob, filename, seconds) {
+  if (pending.audioUrl) URL.revokeObjectURL(pending.audioUrl);
+  pending.audio = blob || null;
+  pending.audioUrl = blob ? URL.createObjectURL(blob) : null;
+  pending.audioFilename = filename || "capture.m4a";
+  pending.audioSeconds = seconds || 0;
+  const player = $("audio-player");
+  if (blob) {
+    player.src = pending.audioUrl;
+    $("audio-preview").hidden = false;
+    $("audio-duration").textContent = fmtTime(seconds);
+    setAudioIcon(false);
+  } else {
+    player.pause();
+    player.removeAttribute("src");
+    $("audio-preview").hidden = true;
+  }
+  syncSaveButton();
+}
+
+function setAudioIcon(playing) {
+  const use = $("audio-play")?.querySelector("use");
+  if (use) use.setAttribute("href", playing ? "#i-pause" : "#i-play");
+  $("audio-play")?.setAttribute("aria-label", playing ? "Pause voice clip" : "Play voice clip");
+}
+
+function clearComposer() {
+  $("text-input").value = "";
+  for (const p of pending.photos) URL.revokeObjectURL(p.url);
+  pending.photos = [];
+  renderPhotos();
+  setAudioPreview(null, "capture.m4a", 0);
   $("camera-input").value = "";
   $("gallery-input").value = "";
   syncSaveButton();
 }
 
-$("take-photo").addEventListener("click", () => $("camera-input").click());
-$("pick-photo").addEventListener("click", () => $("gallery-input").click());
-for (const id of ["camera-input", "gallery-input"]) {
-  $(id).addEventListener("change", () => {
-    const file = $(id).files && $(id).files[0];
-    if (file) setPendingPhoto(file);
-  });
-}
-$("photo-remove").addEventListener("click", () => setPendingPhoto(null));
-
-$("text-input").addEventListener("input", syncSaveButton);
-$("text-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
+function buildCaptureItem() {
   const text = $("text-input").value.trim();
-  if (!pendingPhoto.file && !text) return;
+  const photos = pending.photos;
+  const audio = pending.audio;
+  if (!text && !photos.length && !audio) return null;
   const template = $("template-select") ? $("template-select").value : "standard";
   const context = state.calendarContext || undefined;
-  const item = pendingPhoto.file
-    ? { kind: "photo", image: pendingPhoto.file, filename: pendingPhoto.filename, text: text || undefined, template, context }
-    : { kind: "text", text, template, context };
-  if (await addCapture(item)) {
-    $("text-input").value = "";
-    setPendingPhoto(null);
-    note($("capture-msg"), "Saved.", "ok");
+  if (!photos.length && !audio) return { kind: "text", text, template, context };
+  if (photos.length === 1 && !audio) return { kind: "photo", image: photos[0].file, filename: photos[0].filename, text: text || undefined, template, context };
+  if (!photos.length && audio && !text) return { kind: "voice", audio, filename: pending.audioFilename, seconds: pending.audioSeconds, template, context };
+  return {
+    kind: "mixed",
+    text: text || undefined,
+    images: photos.map((p) => ({ blob: p.file, filename: p.filename })),
+    audio: audio || undefined,
+    audioFilename: audio ? pending.audioFilename : undefined,
+    seconds: audio ? pending.audioSeconds : undefined,
+    template,
+    context,
+  };
+}
+
+async function submitCapture() {
+  const item = buildCaptureItem();
+  if (!item || capture.state) return;
+  const record = newCaptureRecord(item);
+  if (state.reachable === false || navigator.onLine === false) {
+    showCaptureState("offline", record);
+    return;
   }
+  note($("capture-msg"), "");
+  showCaptureState("uploading", record);
+  const controller = new AbortController();
+  capture.controller = controller;
+  try {
+    const r = await fetch("/api/captures", {
+      method: "POST",
+      headers: { "X-Companion-Token": localStorage.getItem(TOKEN_KEY) || "" },
+      body: captureFormData(record),
+      signal: controller.signal,
+    });
+    if (r.status === 401) {
+      capture.controller = null;
+      showCaptureState(null);
+      showToken("That access token does not match. Paste it again.");
+      return;
+    }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      if (r.status === 400 || r.status === 422) {
+        capture.controller = null;
+        showCaptureState(null);
+        note($("capture-msg"), data.error || "Could not save this Capture.", "error");
+        return;
+      }
+      throw new Error(data.error || "Upload failed");
+    }
+    capture.controller = null;
+    setReachable(true);
+    countSent();
+    clearComposer();
+    showCaptureState("saved", record);
+    await renderOutbox();
+    syncOutbox();
+  } catch (e) {
+    capture.controller = null;
+    if (e.name === "AbortError") { showCaptureState(null); return; }
+    const queued = await queueCapture(record);
+    if (queued) {
+      clearComposer();
+      showCaptureState("saved", { ...record, outbox: true });
+    } else {
+      showCaptureState(null);
+    }
+  }
+}
+
+$("record").addEventListener("click", () => {
+  if (!capture.state) startVoiceRecording();
+});
+$("take-photo").addEventListener("click", () => $("camera-input").click());
+$("pick-photo").addEventListener("click", () => $("gallery-input").click());
+$("add-photo-tile")?.addEventListener("click", () => $("gallery-input").click());
+for (const id of ["camera-input", "gallery-input"]) {
+  $(id).addEventListener("change", () => {
+    addPhotoFiles($(id).files);
+    $(id).value = "";
+  });
+}
+$("photo-thumbs")?.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-remove-photo]");
+  if (b) removePhoto(Number(b.dataset.removePhoto));
+});
+$("audio-play")?.addEventListener("click", () => {
+  const player = $("audio-player");
+  if (!pending.audioUrl) return;
+  if (player.paused) player.play().catch(() => {});
+  else player.pause();
+});
+$("audio-player")?.addEventListener("play", () => setAudioIcon(true));
+$("audio-player")?.addEventListener("pause", () => setAudioIcon(false));
+$("audio-player")?.addEventListener("ended", () => setAudioIcon(false));
+$("audio-remove")?.addEventListener("click", () => setAudioPreview(null, "capture.m4a", 0));
+
+$("text-input").addEventListener("input", syncSaveButton);
+$("text-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitCapture();
+});
+
+const captureCard = $("capture-card");
+captureCard?.addEventListener("dragover", (e) => {
+  if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files")) { e.preventDefault(); captureCard.classList.add("dragging"); }
+});
+captureCard?.addEventListener("dragleave", () => captureCard.classList.remove("dragging"));
+captureCard?.addEventListener("drop", (e) => {
+  if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault();
+  captureCard.classList.remove("dragging");
+  addPhotoFiles(e.dataTransfer.files);
+});
+captureCard?.addEventListener("paste", (e) => {
+  const files = Array.from(e.clipboardData?.items || []).map((item) => item.getAsFile()).filter(Boolean);
+  if (files.length) addPhotoFiles(files);
 });
 
 async function loadTemplates() {
@@ -665,17 +943,24 @@ async function loadTemplates() {
     if (Array.from(sel.options).some((o) => o.value === current)) sel.value = current;
   } catch (e) { /* offline: keep Standard */ }
 }
+
 async function loadCalendarContext() {
   try {
     const data = await api("/api/calendar/now");
+    const pill = $("calendar-pill");
     const chip = $("calendar-chip");
     if (data && data.context) {
       state.calendarContext = data.context;
-      if (chip) { chip.hidden = false; chip.textContent = "Calendar: " + data.event.title + (data.suggested_space ? " → " + spaceName(data.suggested_space) : ""); }
-    } else if (chip) { chip.hidden = true; state.calendarContext = null; }
+      if (pill) pill.hidden = false;
+      if (chip) chip.textContent = data.event.title + (data.suggested_space ? " → " + spaceName(data.suggested_space) : "");
+    } else {
+      if (pill) pill.hidden = true;
+      state.calendarContext = null;
+    }
   } catch (e) { state.calendarContext = null; }
 }
-loaders.capture = () => { renderOutbox(); syncOutbox(); loadTemplates(); loadCalendarContext(); };
+
+loaders.capture = () => { renderOutbox(); syncOutbox(); loadTemplates(); loadCalendarContext(); syncSaveButton(); };
 
 // --- Spaces -------------------------------------------------------------------------
 
@@ -732,12 +1017,18 @@ function renderItem(p) {
 function renderGroup(c) {
   const failed = c.status === "failed";
   const finishLabel = failed ? "Dismiss" : c.proposals.length > 1 ? "Approve all" : c.proposals.length ? "" : "Done";
+  const attachments = c.attachments || [];
+  const images = attachments.filter((a) => a.kind === "image");
+  const audio = attachments.find((a) => a.kind === "audio");
+  const kindLabel = { voice: "Voice", photo: "Photo", text: "Typed", mixed: "Mixed" }[c.kind] || c.kind;
   return `<section class="capture-group" data-capture="${esc(c.capture_id)}">
-    <div class="group-head"><strong>${esc(when(c.captured_at))}</strong><span>${{ voice: "Voice", photo: "Photo", text: "Typed" }[c.kind] || c.kind}</span></div>
+    <div class="group-head"><strong>${esc(when(c.captured_at))}</strong><span>${kindLabel}</span></div>
     ${c.summary ? `<p class="capture-summary">${esc(c.summary)}</p>` : ""}
-    ${failed ? `<div class="failed">Processing failed after ${c.attempts} tries: ${esc(c.failure_reason)}. The raw Capture is kept on the Base.</div>` : ""}
+    ${failed ? `<div class="failed">Processing failed after ${c.attempts} tries: ${esc(c.failure_reason)}. The raw Capture is kept on your Mac.</div>` : ""}
     ${c.photo ? `<img class="capture-photo" data-src="${esc(c.photo)}" alt="Photo">` : ""}
-    ${c.kind === "photo" && c.note ? `<p class="muted photo-note">Note: ${esc(c.note)}</p>` : ""}
+    ${images.length ? `<div class="review-media-grid">${images.map((a) => `<img class="capture-photo" data-src="${esc(a.url)}" alt="Photo">`).join("")}</div>` : ""}
+    ${audio ? `<div class="muted photo-note">Voice note attached · ${esc(audio.filename || "audio")}</div>` : ""}
+    ${(c.kind === "photo" || c.kind === "mixed") && c.note ? `<p class="muted photo-note">Note: ${esc(c.note)}</p>` : ""}
     ${c.transcript ? `<details class="said"><summary>${c.kind === "photo" ? "What the photo says" : "What you said"}</summary><p>${esc(c.transcript)}</p></details>` : ""}
     ${c.proposals.map(renderItem).join("")}
     ${!failed && !c.proposals.length ? `<p class="muted">Nothing worth keeping in this Capture.</p>` : ""}
@@ -1233,7 +1524,7 @@ async function initApp() {
       const pretty = pairCode.length === 8 ? `${pairCode.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 4)}-${pairCode.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(4, 8)}` : pairCode;
       const message = ios && !isStandalone()
         ? `Paired. After Add to Home Screen, if the app asks for a code use ${pretty} in Settings → Pairing code.`
-        : (result.device ? `Paired with your Base as ${result.device.name}.` : "Paired with your Base.");
+        : (result.device ? `Paired with your Mac as ${result.device.name}.` : "Paired with your Mac.");
       note($("capture-msg"), message, "ok");
       checkHealth();
       scheduleHealthCheck();

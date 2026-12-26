@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The Processing worker: transcribe, file into Spaces, store proposals."""
 
 from __future__ import annotations
@@ -164,6 +165,7 @@ class Worker:
 
     def process(self, meta: CaptureMeta) -> None:
         spaces = self.store.load_spaces()
+        summary_text: str | None = None
         if meta.kind == "photo":
             if self.ask_session_active():
                 raise ProcessingPaused()
@@ -172,16 +174,30 @@ class Worker:
             transcript = filing.summary or meta.note
             if transcript:
                 self.store.mark_transcribed(meta.id, transcript, language)
+            summary_text = filing.summary or meta.note or transcript
+        elif meta.kind == "mixed":
+            note, transcript, images = self._mixed_source(meta)
+            language = meta.language
+            if self._mixed_audio_attachment(meta) is not None and transcript is None:
+                attachment = self._mixed_audio_attachment(meta)
+                result = self.stt.transcribe(self.store.read_file(meta.id, attachment.file),
+                                             attachment.filename or attachment.file)
+                self.store.mark_transcribed(meta.id, result.text, result.language)
+                meta = self.store.get_capture(meta.id)
+                transcript, language = result.text, meta.language
+            if self.ask_session_active():
+                raise ProcessingPaused()
+            filing = self._file_mixed(meta, note, transcript, images, spaces)
+            language = meta.language or language or filing.language
+            combined = "\n".join(part for part in (note, transcript) if part)
+            summary_text = filing.summary or short_summary(combined) or meta.note
         else:
             text, language = self._text_of(meta)
             if self.ask_session_active():
                 raise ProcessingPaused()
             filing = self._file(meta, text, spaces)
             language = meta.language or language or filing.language
-        if meta.kind == "photo":
-            summary = filing.summary or meta.note or transcript
-        else:
-            summary = filing.summary or short_summary(text)
+            summary_text = filing.summary or short_summary(text)
         proposals = [
             Proposal(
                 id=proposal_id(meta.id, n),
@@ -198,7 +214,7 @@ class Worker:
             for n, item in enumerate(filing.items, start=1)
         ]
         now = self.clock.now()
-        summary = short_summary(summary) if summary else None
+        summary = short_summary(summary_text) if summary_text else None
         self.store.add_proposals(meta.id, proposals)
         meta = self.store.mark_processed(meta.id, now, language=language, summary=summary)
         for p in proposals:
@@ -252,6 +268,57 @@ class Worker:
             raw = self.llm.file(system, user, filing_schema(space_ids))
         filing = self._validate(raw, space_ids)
         return guard_filing(self.llm, filing, text, space_ids, lock=self.model_lock)
+
+    def _mixed_audio_attachment(self, meta: CaptureMeta):
+        return next((a for a in meta.attachments if a.kind == "audio"), None)
+
+    def _mixed_source(self, meta: CaptureMeta) -> tuple[str | None, str | None, list[tuple[bytes, str]]]:
+        note = meta.note
+        images: list[tuple[bytes, str]] = []
+        for attachment in meta.attachments:
+            if attachment.kind == "image":
+                images.append((self.store.read_file(meta.id, attachment.file), attachment.filename or attachment.file))
+            elif attachment.kind == "text" and note is None:
+                note = self.store.read_file(meta.id, attachment.file).decode("utf-8", errors="replace").strip() or None
+        return note, meta.transcript, images
+
+    def _mixed_user(self, meta: CaptureMeta, note: str | None, transcript: str | None, image_count: int) -> str:
+        parts = [f"Captured at {meta.captured_at.strftime('%Y-%m-%d %H:%M')} (mixed):"]
+        if meta.context:
+            parts.append(f"Calendar context: {meta.context}")
+        if note:
+            parts.append(f"Typed note:\n{note.strip()}")
+        if transcript:
+            parts.append(f"Transcribed audio:\n{transcript.strip()}")
+        if image_count:
+            parts.append(
+                f"Attached images: {image_count} photo{'s' if image_count != 1 else ''} attached to this same Capture. "
+                "Read all of them together with the note and transcript and file the combined Capture."
+            )
+        return "\n\n".join(parts)
+
+    def _file_mixed(self, meta: CaptureMeta, note: str | None, transcript: str | None,
+                    images: list[tuple[bytes, str]], spaces: list[Space]) -> Filing:
+        today = self.clock.now().date().isoformat()
+        system = FILING_SYSTEM.format(today=today, spaces=format_spaces(spaces))
+        if images:
+            system += PHOTO_ADDENDUM
+        addendum = template_addendum(meta.template, self.config.library_dir)
+        if addendum:
+            system += "\n" + addendum
+        user = self._mixed_user(meta, note, transcript, len(images))
+        space_ids = [s.id for s in spaces] + [UNSURE_ID]
+        schema = filing_schema(space_ids, require_summary=bool(images))
+        with self.model_lock:
+            if images:
+                raw = self.llm.file_images(system, user, images, schema)
+            else:
+                raw = self.llm.file(system, user, schema)
+        filing = self._validate(raw, space_ids)
+        combined = "\n".join(part for part in (note, transcript) if part)
+        if not images and combined:
+            filing = guard_filing(self.llm, filing, combined, space_ids, lock=self.model_lock)
+        return filing
 
     def _file_photo(self, meta: CaptureMeta, image: bytes, spaces: list[Space]) -> Filing:
         today = self.clock.now().date().isoformat()

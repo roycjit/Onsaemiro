@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Challenge notes attached to Sources, Memories or claims (kept beside the item)."""
 
 from __future__ import annotations

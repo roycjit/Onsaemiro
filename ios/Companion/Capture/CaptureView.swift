@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import SwiftUI
 
 struct CaptureView: View {
@@ -82,7 +83,7 @@ struct CaptureView: View {
                     .frame(minHeight: 44)
             }
             .disabled(trimmedText.isEmpty)
-            .accessibilityHint("Saves this text to the outbox for your Base")
+            .accessibilityHint("Saves this text to the outbox for your Mac")
 
             if let message {
                 feedbackLabel(message, isError: isMessageError)
@@ -126,7 +127,7 @@ struct CaptureView: View {
                     .disabled(isStartingRecording)
                     .accessibilityLabel(recorder.isRecording ? "Stop recording" : "Start recording")
                     .accessibilityValue(recorder.isRecording ? "Elapsed \(elapsedText)" : "")
-                    .accessibilityHint("Records a voice Capture that stays on this phone until your Base receives it")
+                    .accessibilityHint("Records a voice Capture that stays on this phone until your Mac receives it")
                     Spacer(minLength: 0)
                 }
 
@@ -137,7 +138,7 @@ struct CaptureView: View {
                     .accessibilityLabel("Elapsed time")
                     .accessibilityValue(elapsedText)
 
-                Text("Tap to record a voice Capture. It stays on this phone until the Base receives it.")
+                Text("Tap to record a voice Capture. It stays on this phone until your Mac receives it.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -289,7 +290,7 @@ struct CaptureView: View {
         .buttonStyle(.bordered)
         .disabled(waitingItems.isEmpty || isFlushing)
         .accessibilityLabel(isFlushing ? "Flushing outbox" : "Flush now")
-        .accessibilityHint("Uploads waiting Captures to your Base")
+        .accessibilityHint("Uploads waiting Captures to your Mac")
     }
 }
 

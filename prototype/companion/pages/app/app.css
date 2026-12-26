@@ -2,25 +2,25 @@
    one pine accent, one clay record action. System font, no build step. */
 :root {
   color-scheme: light dark;
-  --paper: #f7f4ee;
-  --surface: #fffefa;
-  --sunk: #eee9e0;
-  --ink: #1b221e;
-  --ink2: #5f6b64;
-  --line: #e3dcd0;
-  --accent: #1f5a48;
-  --accent-2: #e3efe9;
-  --on-accent: #faf8f2;
-  --rec: #c24a35;
-  --rec-2: #f8e5e0;
-  --good: #2e7d57;
-  --good-2: #e3f0e9;
-  --warn: #96631a;
-  --warn-2: #f6ecd9;
-  --bad: #b23a2f;
-  --bad-2: #f8e4e0;
-  --shadow: 0 14px 34px -24px rgb(27 34 30 / 35%);
-  --radius: 18px;
+  --paper: #f4f6fb;
+  --surface: #ffffff;
+  --sunk: #eef2f8;
+  --ink: #111827;
+  --ink2: #667085;
+  --line: #e4e8f0;
+  --accent: #2563eb;
+  --accent-2: #eaf1ff;
+  --on-accent: #ffffff;
+  --rec: #ef4444;
+  --rec-2: #fee2e2;
+  --good: #16a34a;
+  --good-2: #e8f7ee;
+  --warn: #b45309;
+  --warn-2: #fef3c7;
+  --bad: #dc2626;
+  --bad-2: #fee2e2;
+  --shadow: 0 18px 50px -30px rgb(15 23 42 / 28%);
+  --radius: 20px;
   --tabs-h: 66px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
@@ -33,23 +33,24 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #101412;
-    --surface: #181e1b;
-    --sunk: #212a25;
-    --ink: #edeae2;
-    --ink2: #9da9a2;
-    --line: #2a342e;
-    --accent: #8fcbb4;
-    --accent-2: #1f332b;
-    --on-accent: #10201a;
-    --rec: #e2735d;
-    --rec-2: #3d2520;
-    --good: #86c9a3;
-    --good-2: #1f3328;
-    --warn: #e2b664;
-    --warn-2: #3a2f1a;
-    --bad: #f08a7c;
-    --bad-2: #3e2321;
+    --paper: #0b1220;
+    --surface: #111827;
+    --sunk: #1b2536;
+    --ink: #f1f5f9;
+    --ink2: #97a4b8;
+    --line: #263247;
+    --accent: #60a5fa;
+    --accent-2: #172c4d;
+    --on-accent: #07111f;
+    --rec: #f87171;
+    --rec-2: #3d1d1d;
+    --good: #4ade80;
+    --good-2: #163523;
+    --warn: #fbbf24;
+    --warn-2: #3b2c0b;
+    --bad: #f87171;
+    --bad-2: #3c1d1d;
+    --shadow: 0 18px 50px -28px rgb(0 0 0 / 55%);
   }
 }
 * { box-sizing: border-box; }
@@ -391,3 +392,117 @@ html.app-shell #view-capture { top: 0; bottom: 0; padding-top: 16px; }
 
 .template-picker { display: grid; gap: 3px; margin: 0; flex: 0 1 170px; }
 .template-picker select { min-height: 34px; font-size: 12.5px; padding: 5px 9px; }
+
+
+.review-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.review-media-grid .capture-photo { margin: 0; max-height: 180px; }
+
+/* --- Capture 2.0: unified multimodal composer ------------------------------ */
+#view-capture { padding: 12px 14px 6px; }
+.capture-center { width: 100%; max-width: 520px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 4px; }
+.capture-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 2px; }
+.pill { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 600; box-shadow: 0 2px 10px -8px rgb(15 23 42 / 35%); }
+.pill svg { width: 16px; height: 16px; color: var(--ink2); }
+.pill-icon { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--accent-2); color: var(--accent); }
+.pill-icon svg { width: 14px; height: 14px; color: currentColor; }
+.template-pill { padding: 0 10px 0 8px; position: relative; }
+.template-pill select { border: 0; background: transparent; box-shadow: none !important; min-height: 34px; padding: 0 22px 0 2px; font-size: 13px; font-weight: 650; width: auto; max-width: 170px; appearance: none; -webkit-appearance: none; }
+.template-pill .pill-chevron { position: absolute; right: 9px; width: 14px; height: 14px; pointer-events: none; }
+.calendar-pill { max-width: 230px; font-weight: 550; color: var(--ink2); }
+.calendar-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.capture-card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 22px 22px 18px; transition: border-color 140ms, box-shadow 140ms; }
+.capture-card.dragging { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-2), var(--shadow); }
+.composer { display: flex; flex-direction: column; gap: 18px; }
+.composer textarea#text-input { width: 100%; min-height: 170px; border: 0; background: transparent; box-shadow: none !important; padding: 0; resize: none; font-size: 22px; line-height: 1.35; font-weight: 500; letter-spacing: -0.02em; color: var(--ink); }
+.composer textarea#text-input::placeholder { color: color-mix(in srgb, var(--ink2) 70%, transparent); font-weight: 500; }
+.attachment-tray { display: flex; flex-direction: column; gap: 12px; }
+.photo-preview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; padding: 0; background: transparent; border: 0; }
+.photo-thumbs { display: flex; gap: 10px; flex-wrap: wrap; }
+.photo-tile { position: relative; width: 86px; height: 86px; border-radius: 14px; overflow: hidden; background: var(--sunk); border: 1px solid var(--line); flex: none; }
+.photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-tile-remove { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgb(17 24 39 / 72%); color: #fff; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.photo-tile-remove svg { width: 12px; height: 12px; stroke-width: 2.2; }
+.add-photo-tile { width: 86px; height: 86px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--ink2) 45%, transparent); background: transparent; color: var(--ink2); display: grid; place-items: center; cursor: pointer; flex: none; }
+.add-photo-tile svg { width: 22px; height: 22px; }
+.audio-preview { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; background: var(--sunk); border: 1px solid var(--line); max-width: 430px; }
+.audio-play { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; cursor: pointer; flex: none; padding: 0; }
+.audio-play svg { width: 16px; height: 16px; }
+.audio-duration { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink); }
+.audio-wave { display: flex; align-items: center; gap: 3px; height: 26px; flex: 1; min-width: 80px; overflow: hidden; color: var(--ink2); }
+.audio-wave span { display: block; width: 3px; border-radius: 99px; background: currentColor; opacity: 0.55; }
+.audio-wave span:nth-child(3n+1) { height: 10px; } .audio-wave span:nth-child(3n+2) { height: 20px; } .audio-wave span:nth-child(3n) { height: 14px; }
+.audio-remove { border: 0; background: transparent; color: var(--ink2); display: grid; place-items: center; padding: 4px; cursor: pointer; flex: none; }
+.audio-remove svg { width: 18px; height: 18px; }
+.composer-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 4px; border-top: 1px solid var(--line); }
+.composer-action { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--ink2); padding: 9px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.composer-action:hover { background: var(--sunk); color: var(--ink); }
+.composer-action svg { width: 18px; height: 18px; }
+.record-action { background: var(--rec-2); color: var(--rec); padding: 10px 16px; min-height: 44px; font-weight: 680; }
+.record-action:hover { background: var(--rec-2); color: var(--rec); filter: brightness(0.98); }
+.record-action .record-core { width: 12px; height: 12px; border-radius: 50%; background: var(--rec); display: inline-block; box-shadow: 0 0 0 4px var(--rec-2); margin: 0 2px; }
+.record-action[aria-pressed="true"] .record-core { border-radius: 3px; }
+.ready-status { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; color: var(--good); font-size: 12.5px; font-weight: 650; }
+.ready-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--good); color: #fff; display: grid; place-items: center; }
+.ready-dot svg { width: 12px; height: 12px; stroke-width: 2.8; }
+.save-row { margin-top: -4px; }
+.save-capture-btn { width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 680; display: inline-flex; align-items: center; justify-content: center; gap: 9px; cursor: pointer; box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--accent) 80%, transparent); }
+.save-capture-btn svg { width: 19px; height: 19px; }
+.save-capture-btn:disabled { opacity: 0.4; box-shadow: none; cursor: default; }
+.save-capture-btn:active:not(:disabled) { transform: scale(0.99); }
+/* Capture states: recording / uploading / offline / saved */
+.capture-state { min-height: 300px; display: grid; place-items: center; padding: 8px 0 4px; }
+.state-inner { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 12px 6px 6px; }
+.state-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+.state-sub { margin: 0; max-width: 300px; color: var(--ink2); font-size: 13.5px; line-height: 1.45; }
+.state-timer { font-size: 30px; font-weight: 720; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.state-icon { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; margin: 4px 0 2px; }
+.state-icon svg { width: 32px; height: 32px; }
+.offline-icon { background: var(--sunk); color: var(--ink2); }
+.saved-icon { background: var(--good); color: #fff; }
+.saved-icon svg { stroke-width: 2.4; width: 34px; height: 34px; }
+.recording-orb { position: relative; width: 112px; height: 112px; border-radius: 50%; background: var(--rec-2); color: var(--rec); display: grid; place-items: center; margin: 4px 0 4px; }
+.recording-orb svg { width: 42px; height: 42px; stroke-width: 1.8; }
+.recording-ring { position: absolute; inset: -8px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--rec) 35%, transparent); animation: pulse-ring 1.5s ease-out infinite; }
+@keyframes pulse-ring { 0% { transform: scale(0.94); opacity: 0.8; } 100% { transform: scale(1.14); opacity: 0; } }
+.spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--accent-2); border-top-color: var(--accent); animation: spin 0.85s linear infinite; display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.state-btn { width: 100%; min-height: 46px; border-radius: 13px; border: 1px solid transparent; font-size: 14px; font-weight: 650; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.state-btn.soft-btn { background: var(--sunk); color: var(--ink); }
+.state-btn.primary-btn { background: var(--accent); color: var(--on-accent); }
+.state-btn.ghost-btn { background: transparent; color: var(--ink2); border: 0; min-height: 34px; }
+.state-btn.stop-btn { background: var(--rec-2); color: var(--rec); }
+.stop-square { width: 11px; height: 11px; border-radius: 2px; background: currentColor; display: inline-block; }
+.state-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 9px; width: 100%; }
+.state-recording .state-btn { max-width: 320px; }
+/* Desktop / Mac app: spacious reference-inspired two-zone card */
+html.app-shell main { max-width: 1120px; padding: 24px 34px 36px; }
+html.app-shell #view-capture { position: static; padding: 24px 34px 18px; display: block; overflow: visible; }
+html.app-shell .capture-center { max-width: 980px; gap: 16px; height: auto; }
+html.app-shell .capture-toolbar { margin-bottom: 2px; }
+html.app-shell .capture-card { padding: 28px 30px 22px; border-radius: 26px; }
+html.app-shell .composer textarea#text-input { font-size: 25px; min-height: 190px; }
+html.app-shell .photo-tile, html.app-shell .add-photo-tile { width: 98px; height: 98px; }
+html.app-shell .composer-actions { padding-top: 10px; }
+html.app-shell .save-row { padding-top: 6px; }
+@media (min-width: 900px) {
+  .tabs, .bar { display: none; }
+  main { max-width: 1060px; padding: 24px 34px 40px; }
+  #view-capture { position: static; padding: 28px 36px 20px; display: block; overflow: visible; }
+  .capture-center { max-width: 980px; gap: 16px; height: auto; }
+  .capture-toolbar { margin-bottom: 2px; }
+  .capture-card { padding: 28px 30px 22px; border-radius: 26px; }
+  .composer textarea#text-input { font-size: 25px; min-height: 190px; }
+  .photo-tile, .add-photo-tile { width: 98px; height: 98px; }
+  .composer-actions { padding-top: 10px; }
+  .save-row { padding-top: 6px; }
+}
+@media (max-width: 600px) {
+  .capture-toolbar { gap: 6px; }
+  .timeline { display: none; }
+  .composer-card, .capture-card { padding: 18px 16px 14px; border-radius: 20px; }
+  .composer textarea#text-input { min-height: 132px; font-size: 20px; }
+  .photo-tile, .add-photo-tile { width: 78px; height: 78px; }
+  .composer-action span:not(.record-core) { display: none; }
+  .composer-action { padding: 10px; }
+  .ready-status { font-size: 11.5px; }
+}

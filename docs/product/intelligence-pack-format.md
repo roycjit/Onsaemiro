@@ -1,12 +1,32 @@
 # Intelligence Pack and eval format (draft v0.1)
 
-Status: draft v0.1, 2026-12-24. Validation is implemented in
-`prototype/evals/pack.py` with CLI `python -m evals pack validate <dir>`;
-import/export/run commands are still TODO. This spec extends the existing eval
-schema in `prototype/evals/schema.py` and the golden/dev layout so Companion
-(open base) and a commercial owned-intelligence layer can exchange workflows,
-evals, rubrics, curated examples, and results. A small reference pack lives at
-`prototype/evals/packs/example-procurement-synthetic/`.
+Status: open draft v0.1, 2026-12-24. Implemented in `prototype/evals/pack.py`
+with runnable CLI `python -m evals pack validate|run|compare`. This spec
+extends the existing eval schema in `prototype/evals/schema.py` and the
+golden/dev layout so Companion (open base) and a commercial owned-intelligence
+layer can exchange workflows, evals, rubrics, curated examples, and results. A
+small reference pack lives at `prototype/evals/packs/example-procurement-synthetic/`.
+
+## CLI
+
+```sh
+# validate manifest, referenced files, case schemas and counts
+python -m evals pack validate <pack-dir>
+
+# run workflow_cases.jsonl against an OpenAI-compatible or Ollama endpoint
+python -m evals pack run <pack-dir> --model <model> --api-url <base-url> --out <result.json>
+
+# compare pack run scorecards
+python -m evals pack compare evals/results/*-pack.json
+```
+
+`pack run` currently supports `workflow_cases.jsonl` with deterministic
+critical-item phrase groups, required citation groups and forbidden-claim
+checks; it writes a JSON run document (schema_version, run_id, pack_id/version,
+model, adapter, prompt_version, grading_mode, temperature, timestamp, summary,
+cases, failure_tags, latency). Semantic judging, human-grading import and
+packaging/export are next steps; the manifest/case/run shapes here are the
+shared contract.
 
 ## Purpose
 
@@ -123,7 +143,7 @@ redistribution); legal terms remain with the pack LICENSE.
 These remain the canonical schemas for Companion filing/Ask evals. New packs
 should reuse them where applicable rather than fork labels.
 
-## Proposed generic `WorkflowCase` (not yet implemented)
+## Generic `WorkflowCase` (`workflow_cases.jsonl`, implemented schema)
 
 For Track A/B and team workflows, add `workflow_cases.jsonl`:
 
@@ -253,14 +273,17 @@ Implemented (2026-12-24):
   `validate_pack(directory)` checks manifest, referenced files, existing
   filing/photo/Ask schemas, scenario references, duplicate ids, path escapes and
   optional counts.
-- CLI: `python -m evals pack validate <pack-dir>`.
+- CLI: `python -m evals pack validate|run|compare`; `run_pack()` calls an
+  OpenAI-compatible/Ollama adapter through the same `LanguageModel` contract,
+  scores `workflow_cases.jsonl` deterministically and writes a JSON scorecard.
 - Reference pack: `prototype/evals/packs/example-procurement-synthetic/` (2
-  synthetic workflow cases; not a benchmark yet).
-- Tests: `prototype/tests/test_pack.py`.
+  synthetic workflow cases).
+- Tests: `prototype/tests/test_pack.py` (validation, run scoring, failures,
+  compare).
 
 Next:
-- Add `pack run`, `pack compare`, `pack export/import` (folder first, zip
-  later); connect `evals` runner output to the run schema/scorecard.
+- Add `pack export/import` (zip) and semantic-judge/human-grading import;
+  connect standard filing/photo/Ask suites to pack run as well.
 - Add Pydantic models/validation for rubrics, run/result records and human
   grading records (currently documented JSON shapes only).
 - Decide JSON Schema generation/versioning policy and hash/content digest.

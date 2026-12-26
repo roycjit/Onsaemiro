@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The real language model on an OpenAI-compatible server: vLLM, a llama.cpp
 server or LM Studio on the home network. Nothing leaves the LAN.
 
@@ -79,6 +80,13 @@ class OpenAICompatModel(LanguageModel):
         self.file_temperature = temperature if file_temperature is None else file_temperature
         self.timeout = timeout
         self.headers = dict(headers) if headers else {}
+        self._http: httpx.Client | None = None
+
+    @property
+    def client(self) -> httpx.Client:
+        if self._http is None:
+            self._http = httpx.Client(timeout=self.timeout)
+        return self._http
 
     def _chat(self, messages: list[dict], schema: dict | None = None, max_tokens: int | None = None,
               temperature: float | None = None) -> str:
@@ -93,12 +101,12 @@ class OpenAICompatModel(LanguageModel):
         if schema is not None:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "response", "schema": schema}}
         try:
-            r = httpx.post(f"{self.url}/chat/completions", json=body, timeout=self.timeout,
-                           headers=self.headers or None)
+            r = self.client.post(f"{self.url}/chat/completions", json=body, timeout=self.timeout,
+                                 headers=self.headers or None)
             if schema is not None and r.status_code in (400, 404, 422):
                 body["response_format"] = _JSON_OBJECT
-                r = httpx.post(f"{self.url}/chat/completions", json=body, timeout=self.timeout,
-                               headers=self.headers or None)
+                r = self.client.post(f"{self.url}/chat/completions", json=body, timeout=self.timeout,
+                                     headers=self.headers or None)
             r.raise_for_status()
             return r.json()["choices"][0]["message"]["content"]
         except httpx.HTTPStatusError as e:
@@ -133,18 +141,18 @@ class OpenAICompatModel(LanguageModel):
         return self._json(content)
 
     def file_image(self, system, user, image, filename, schema):
-        data, mime = prepare_image(image, filename)
-        url = f"data:{mime};base64,{base64.b64encode(data).decode()}"
+        return self.file_images(system, user, [(image, filename)], schema)
+
+    def file_images(self, system, user, images, schema):
+        parts: list[dict] = [{"type": "text", "text": user}]
+        for image, filename in images:
+            data, mime = prepare_image(image, filename)
+            url = f"data:{mime};base64,{base64.b64encode(data).decode()}"
+            parts.append({"type": "image_url", "image_url": {"url": url}})
         content = self._chat(
             [
                 {"role": "system", "content": system},
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": user},
-                        {"type": "image_url", "image_url": {"url": url}},
-                    ],
-                },
+                {"role": "user", "content": parts},
             ],
             schema=schema,
             temperature=self.file_temperature,
@@ -163,7 +171,7 @@ class OpenAICompatModel(LanguageModel):
 
     def is_up(self):
         try:
-            r = httpx.get(f"{self.url}/models", timeout=3, headers=self.headers or None)
+            r = self.client.get(f"{self.url}/models", timeout=3, headers=self.headers or None)
             r.raise_for_status()
             return True
         except (httpx.HTTPError, ValueError):
@@ -173,7 +181,7 @@ class OpenAICompatModel(LanguageModel):
         # No Ollama-style /api/ps here: the best signal an OpenAI-compatible
         # server gives is its model list. A served model counts as loaded.
         try:
-            r = httpx.get(f"{self.url}/models", timeout=3, headers=self.headers or None)
+            r = self.client.get(f"{self.url}/models", timeout=3, headers=self.headers or None)
             r.raise_for_status()
             return any(m.get("id") == self.model for m in r.json().get("data", []))
         except (httpx.HTTPError, ValueError):

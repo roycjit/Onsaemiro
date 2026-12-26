@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The validation report: the five checks for week 1 and week 2, from the event
 log alone. Day 1 is the start date; days are calendar days on the laptop."""
 

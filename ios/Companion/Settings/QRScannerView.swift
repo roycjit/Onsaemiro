@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import AVFoundation
 import SwiftUI
 import UIKit
@@ -138,7 +139,7 @@ final class QRScannerViewController: UIViewController {
 
     private func requestCameraAndStart() {
         guard QRScannerView.isAvailable else {
-            showMessage("Scanning is not available on this device. Type the Base address and code instead.")
+            showMessage("Scanning is not available on this device. Type your Mac's address and code instead.")
             return
         }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -150,14 +151,14 @@ final class QRScannerViewController: UIViewController {
                     if granted {
                         self?.startPreview()
                     } else {
-                        self?.showMessage("Camera access is off. Allow Camera in Settings or type the Base address and code.")
+                        self?.showMessage("Camera access is off. Allow Camera in Settings or type your Mac's address and code.")
                     }
                 }
             }
         case .denied, .restricted:
-            showMessage("Camera access is off. Allow Camera in Settings or type the Base address and code.")
+            showMessage("Camera access is off. Allow Camera in Settings or type your Mac's address and code.")
         @unknown default:
-            showMessage("Camera is unavailable. Type the Base address and code instead.")
+            showMessage("Camera is unavailable. Type your Mac's address and code instead.")
         }
     }
 

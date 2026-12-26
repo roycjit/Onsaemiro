@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Ticket 03: typed Ask on the laptop."""
 
 import datetime as dt
@@ -30,6 +31,32 @@ def ask(h, question="What colour are the tiles?", conversation="conv-1", space="
     data = {"space_id": space, "conversation_id": conversation, "channel": "laptop", "mode": "typed", "question": question}
     data.update(extra)
     return h.client.post("/api/ask", data=data)
+
+
+def test_prefix_is_rebuilt_only_when_memories_change(seeded, monkeypatch):
+    import companion.ask as ask_mod
+
+    calls = {"n": 0}
+    real = ask_mod.build_prefix
+
+    def counting(*args, **kwargs):
+        calls["n"] += 1
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(ask_mod, "build_prefix", counting)
+    seeded.llm.answer_results = [
+        {"answer": "White.", "language": "en", "memory_ids": ["m-k1"]},
+        {"answer": "White.", "language": "en", "memory_ids": ["m-k1"]},
+        {"answer": "Dark green.", "language": "en", "memory_ids": ["m-k1"]},
+    ]
+    ask(seeded, "Q1")
+    ask(seeded, "Q2")
+    assert calls["n"] == 1  # the unchanged prefix was reused
+    path = seeded.library_dir / "Spaces" / "kitchen-renovation" / "m-k1.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("white", "dark green"), encoding="utf-8")
+    ask(seeded, "Q3")
+    assert calls["n"] == 2
+    assert "dark green" in seeded.llm.answer_calls[2].prefix
 
 
 def test_preload_sends_the_spaces_prefix_and_returns(seeded):
@@ -192,6 +219,12 @@ def test_ask_page_is_served(fh):
     r = fh.anon.get("/ask")
     assert r.status_code == 200
     assert "/api/ask/preload" in r.text
+
+
+def test_speak_refuses_overlong_text(seeded):
+    r = seeded.client.post("/api/speak", json={"text": "word " * 2000, "language": "en"})
+    assert r.status_code == 422
+    assert r.json()["error"]
 
 
 def test_ask_all_spaces_uses_memories_from_every_space(seeded):

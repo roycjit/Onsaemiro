@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Build a sideloadable Android app for Companion: a thin WebView shell around the
 # existing phone web app served by the Base. No Gradle, no Android Studio: just
 # aapt2, javac, d8, zipalign and apksigner from the Android SDK build-tools.

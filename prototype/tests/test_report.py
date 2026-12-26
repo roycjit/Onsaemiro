@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Ticket 08: the validation report from the event log. Start date: 2026-12-07
 (day 1); week 1 is 7-13 December, week 2 is 14-20 December (Europe/Berlin)."""
 

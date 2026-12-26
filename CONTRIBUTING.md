@@ -41,7 +41,9 @@ sh macapp/build.sh
 
 ## Adding a model adapter
 
-- Implement the interfaces in `prototype/companion/adapters/__init__.py`.
+- Interfaces and guide: [docs/adapters.md](docs/adapters.md) and
+  `prototype/companion/adapters/__init__.py` (LanguageModel, SpeechToText,
+  TextToSpeech; vision via `file_image`/`file_images`).
 - Add a fake-based test first; adapters only translate calls — prompts, retries
   and schema validation stay in the worker/ask modules.
 - `file_image` must raise a clear `ModelError` when the model has no vision.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import AppKit
 import WebKit
 import Security
@@ -7,7 +8,6 @@ import AVFoundation
 
 private extension NSToolbarItem.Identifier {
     static let companionSidebar = NSToolbarItem.Identifier("companion.sidebar")
-    static let companionCapture = NSToolbarItem.Identifier("companion.capture")
     static let companionPhone = NSToolbarItem.Identifier("companion.phone")
     static let companionStatus = NSToolbarItem.Identifier("companion.status")
     static let companionOutbox = NSToolbarItem.Identifier("companion.outbox")
@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         ("Library", [
             ("Sources", "books.vertical", "/sources"),
             ("Consolidate", "arrow.triangle.2.circlepath", "/consolidate"),
+            ("Graph", "circle.hexagongrid", "/graph"),
         ]),
         ("Automate", [
             ("Research", "sparkles", "/research"),
@@ -62,14 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private var connectionsWindow: ConnectionsWindowController?
     private var lastOpenedLoginURL: String = ""
     private var timer: Timer?
-    private var quickCaptureProcess: Process?
-    private var quickCaptureItem: NSMenuItem?
-    private var quickRecorder: AVAudioRecorder?
-    private var quickRecordURL: URL?
-    private var quickRecordStartedAt: Date?
-    private var quickUploading = false
-    private var hotKeyRef: EventHotKeyRef?
-    private var hotKeyHandlerRef: EventHandlerRef?
+    private var hexCaptureProcess: Process?
 
     private var isTerminating = false
     private var pollInFlight = false
@@ -98,7 +92,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         buildWindow()
         loadStartPage()
         startTimer()
-        registerQuickCaptureHotkey()
         tunnel.startIfEnabled()
         Task { await bootstrap() }
         NSApp.activate(ignoringOtherApps: true)
@@ -157,10 +150,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let folderItem = NSMenuItem(title: "Open Library Folder", action: #selector(openLibraryFolderAction), keyEquivalent: "O")
         folderItem.target = self
         appMenu.addItem(folderItem)
-        let quickCapture = NSMenuItem(title: "Quick Voice Capture (⌃⌥Space)", action: #selector(quickVoiceCaptureAction), keyEquivalent: "")
-        quickCapture.target = self
-        appMenu.addItem(quickCapture)
-        quickCaptureItem = quickCapture
         let hexCapture = NSMenuItem(title: "Hex Dictation to Review", action: #selector(hexQuickCaptureAction), keyEquivalent: "")
         hexCapture.target = self
         appMenu.addItem(hexCapture)
@@ -228,7 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let controller = WKUserContentController()
         if !config.token.isEmpty {
             let source = "try{localStorage.setItem('companionToken', \(jsonStringLiteral(config.token)));}catch(e){}"
-            controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+            controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         controller.addUserScript(WKUserScript(source: "document.documentElement.classList.add('app-shell');",
                                               injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -338,12 +327,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.companionSidebar, .companionCapture, .flexibleSpace, .companionPhone, .companionStatus, .companionOutbox,
+        [.companionSidebar, .flexibleSpace, .companionPhone, .companionStatus, .companionOutbox,
          .companionSettings, .companionObsidian, .companionLibrary, .companionReload]
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.companionSidebar, .companionCapture, .flexibleSpace, .companionPhone, .companionStatus, .companionOutbox,
+        [.companionSidebar, .flexibleSpace, .companionPhone, .companionStatus, .companionOutbox,
          .companionSettings, .companionObsidian, .companionLibrary, .companionReload]
     }
 
@@ -353,9 +342,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         case .companionSidebar:
             return toolbarIconItem(itemIdentifier, label: "Sidebar", symbol: "sidebar.left",
                                    tooltip: "Toggle sidebar (⌘\\)", action: #selector(toggleSidebarAction))
-        case .companionCapture:
-            return toolbarIconItem(itemIdentifier, label: "Quick Capture", symbol: "mic.fill",
-                                   tooltip: "Quick Voice Capture (⌃⌥Space)", action: #selector(quickVoiceCaptureAction))
         case .companionPhone:
             return toolbarIconItem(itemIdentifier, label: "Connect iPhone", symbol: "iphone",
                                    tooltip: "Connect iPhone", action: #selector(openConnectPhoneAction))
@@ -673,9 +659,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         entries.append(QuickSwitcherEntry(title: "Connections", subtitle: "Remote access", symbol: "network") { [weak self] in
             self?.openConnectionsAction()
         })
-        entries.append(QuickSwitcherEntry(title: "Quick Voice Capture", subtitle: "Action", symbol: "mic.fill") { [weak self] in
-            self?.quickVoiceCaptureAction()
-        })
         entries.append(QuickSwitcherEntry(title: "Open Library in Obsidian", subtitle: "Action", symbol: "book.closed") { [weak self] in
             self?.openObsidianAction()
         })
@@ -736,7 +719,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
     }
 
-    // --- Quick voice capture via Hex ---------------------------------------------------
+    // --- Optional Hex text capture -----------------------------------------------------
 
     private func hexExecutable() -> String? {
         for path in ["/opt/homebrew/bin/hex", "/usr/local/bin/hex", "/Applications/Hex.app/Contents/MacOS/hex"] {
@@ -745,110 +728,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return nil
     }
 
-    private func registerQuickCaptureHotkey() {
-        var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(
-            GetApplicationEventTarget(),
-            { _, _, userData in
-                guard let userData = userData else { return noErr }
-                let delegate = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
-                DispatchQueue.main.async { delegate.quickVoiceCaptureAction() }
-                return noErr
-            },
-            1, &eventType, Unmanaged.passUnretained(self).toOpaque(), &hotKeyHandlerRef
-        )
-        let hotKeyID = EventHotKeyID(signature: OSType(0x434d504e), id: 1)
-        RegisterEventHotKey(UInt32(kVK_Space), UInt32(controlKey | optionKey), hotKeyID,
-                            GetApplicationEventTarget(), 0, &hotKeyRef)
-    }
-
-    // --- Native raw-audio quick capture (⌃⌥Space) --------------------------------------
-
-    @objc private func quickVoiceCaptureAction() {
-        if let recorder = quickRecorder, recorder.isRecording {
-            stopQuickVoiceCapture()
-            return
-        }
-        if quickUploading { return }
-        let status = AVCaptureDevice.authorizationStatus(for: .audio)
-        if status == .authorized {
-            startQuickVoiceCapture()
-        } else if status == .notDetermined {
-            AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
-                DispatchQueue.main.async {
-                    if granted { self?.startQuickVoiceCapture() }
-                    else { self?.log("quick capture: microphone denied") }
-                }
-            }
-        } else {
-            log("quick capture: microphone unavailable (status \(status.rawValue))")
-            window.title = "Companion — microphone permission needed"
-        }
-    }
-
-    private func startQuickVoiceCapture() {
-        let url = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("companion-quick-\(UUID().uuidString).m4a")
-        let settings: [String: Any] = [
-            AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-            AVSampleRateKey: 44100.0,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
-        ]
-        do {
-            let recorder = try AVAudioRecorder(url: url, settings: settings)
-            recorder.prepareToRecord()
-            guard recorder.record() else {
-                log("quick capture: recorder failed to start")
-                return
-            }
-            quickRecorder = recorder
-            quickRecordURL = url
-            quickRecordStartedAt = Date()
-            quickCaptureItem?.title = "Stop Quick Voice Capture (⌃⌥Space)"
-            window.title = "Companion — recording…"
-            log("quick capture: raw voice recording started")
-        } catch {
-            log("quick capture: recorder error \(error.localizedDescription)")
-            window.title = "Companion"
-        }
-    }
-
-    private func stopQuickVoiceCapture() {
-        guard let recorder = quickRecorder else { return }
-        let started = quickRecordStartedAt ?? Date()
-        let url = quickRecordURL
-        recorder.stop()
-        quickRecorder = nil
-        quickRecordURL = nil
-        quickRecordStartedAt = nil
-        quickCaptureItem?.title = "Quick Voice Capture (⌃⌥Space)"
-        guard let url = url else { return }
-        quickUploading = true
-        window.title = "Companion — saving…"
-        Task {
-            let ok = await http.postVoiceCapture(audioURL: url, capturedAt: started)
-            try? FileManager.default.removeItem(at: url)
-            log("quick capture: raw voice upload \(ok)")
-            await MainActor.run {
-                self.quickUploading = false
-                self.window.title = "Companion"
-                if ok {
-                    self.pageFailed = false
-                    if let review = URL(string: "\(self.config.baseURL)/review") {
-                        self.webView.load(URLRequest(url: review))
-                    }
-                    self.window.makeKeyAndOrderFront(nil)
-                }
-            }
-        }
-    }
-
     // --- Optional Hex text capture ------------------------------------------------------
 
     @objc private func hexQuickCaptureAction() {
-        if let process = quickCaptureProcess, process.isRunning {
-            quickCaptureItem?.title = "Quick Voice Capture (⌃⌥Space)"
+        if let process = hexCaptureProcess, process.isRunning {
             window.title = "Companion — saving…"
             if let hex = hexExecutable() {
                 Task { _ = await runProcessAsync(hex, ["dictation", "stop"], timeout: 15) }
@@ -877,8 +760,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
         do {
             try process.run()
-            quickCaptureProcess = process
-            quickCaptureItem?.title = "Stop Quick Voice Capture (⌃⌥Space)"
+            hexCaptureProcess = process
             window.title = "Companion — listening…"
             log("quick capture: Hex dictation started")
         } catch {
@@ -888,8 +770,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     private func quickCaptureFinished(exitCode: Int32, stdout: String, stderr: String) {
-        quickCaptureProcess = nil
-        quickCaptureItem?.title = "Quick Voice Capture (⌃⌥Space)"
+        hexCaptureProcess = nil
         window.title = "Companion"
         guard exitCode == 0 else {
             log("quick capture ended: exit \(exitCode) \(stderr.trimmingCharacters(in: .whitespacesAndNewlines))")

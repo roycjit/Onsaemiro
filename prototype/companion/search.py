@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Global full-text search across the Library (Memories, To-dos, Captures)."""
 
 from __future__ import annotations

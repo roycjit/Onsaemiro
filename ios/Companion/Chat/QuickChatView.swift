@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import SwiftUI
 
 struct QuickChatView: View {
@@ -156,7 +157,7 @@ struct QuickChatView: View {
                 .accessibilityHidden(true)
             Text("Ask about your Library.")
                 .font(.headline)
-            Text("This iPhone answers from the Pack, on-device. Base uses your Base's local model.")
+            Text("This iPhone answers from the offline copy, on-device. Your Mac uses its local model.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

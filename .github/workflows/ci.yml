@@ -36,3 +36,35 @@ jobs:
       - name: Validate synthetic golden eval dataset
         working-directory: prototype
         run: python -m evals validate --golden evals/golden
+      - name: Validate example Intelligence Pack
+        working-directory: prototype
+        run: python -m evals pack validate evals/packs/example-procurement-synthetic
+
+  lint:
+    name: lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run ruff
+        working-directory: prototype
+        run: |
+          python -m pip install --upgrade pip
+          pip install "ruff==0.17.8"
+          ruff check companion evals scripts tests
+
+  secret-scan:
+    name: secret scan (detect-secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run detect-secrets against the audited baseline
+        run: |
+          python -m pip install --upgrade pip
+          pip install "detect-secrets==1.5.0"
+          detect-secrets scan --baseline .secrets.baseline

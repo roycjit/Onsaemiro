@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import SwiftUI
 
 struct SettingsView: View {
@@ -17,14 +18,14 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .sheet(isPresented: $showingReconnect) {
-                PairingView(title: "Reconnect your Base", initialBase: model.baseOrigin ?? "")
+                PairingView(title: "Reconnect your Mac", initialBase: model.baseOrigin ?? "")
             }
             .confirmationDialog(
-                "Forget Base?",
+                "Forget Mac?",
                 isPresented: $showingForgetDialog,
                 titleVisibility: .visible
             ) {
-                Button("Forget Base & Delete Waiting Captures", role: .destructive) {
+                Button("Forget Mac & Delete Waiting Captures", role: .destructive) {
                     model.forgetBase(deleteOutbox: true)
                 }
                 Button("Keep Waiting Captures") {
@@ -32,7 +33,7 @@ struct SettingsView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Kept Captures stay on this phone, bound to the old Base, until that Base is paired again.")
+                Text("Kept Captures stay on this phone, bound to the old Mac, until that Mac is paired again.")
             }
             .task(id: [model.selectedEngineID.rawValue, "\(model.needsReconnect)", "\(model.isPaired)"]) {
                 let engineID = model.selectedEngineID
@@ -50,7 +51,7 @@ struct SettingsView: View {
     }
 
     private var baseSection: some View {
-        Section("Base") {
+        Section("Your Mac") {
             LabeledContent("Address") {
                 Text(model.baseOrigin ?? "Not connected")
                     .multilineTextAlignment(.trailing)
@@ -63,18 +64,18 @@ struct SettingsView: View {
                 showingReconnect = true
             }
             .frame(minHeight: 44)
-            Button("Forget Base", role: .destructive) {
+            Button("Forget Mac", role: .destructive) {
                 showingForgetDialog = true
             }
             .frame(minHeight: 44)
-            Text("Captures waiting to upload are bound to the Base they were recorded for. If you keep them when forgetting, they stay on this phone until that Base is paired again.")
+            Text("Captures waiting to upload are bound to the Mac they were recorded for. If you keep them when forgetting, they stay on this phone until that Mac is paired again.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
     }
 
     private var packSection: some View {
-        Section("Pack") {
+        Section("Offline copy") {
             if let pack = model.pack {
                 if let fetchedAt = model.packFetchedAt {
                     LabeledContent("Last synced", value: fetchedAt.formatted(date: .abbreviated, time: .shortened))
@@ -82,12 +83,12 @@ struct SettingsView: View {
                 LabeledContent("Spaces", value: "\(pack.spaces.count)")
                 LabeledContent("Memories", value: "\(pack.memoryCount)")
                 if pack.truncated {
-                    Text("The Pack was trimmed to fit the 5 MB limit. Lowest-ranked memories were left out.")
+                    Text("The offline copy was trimmed to fit the 5 MB limit. Lowest-ranked memories were left out.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             } else {
-                Text("No Pack on this phone yet.")
+                Text("Nothing saved offline on this phone yet.")
                     .foregroundStyle(.secondary)
             }
 
@@ -95,7 +96,7 @@ struct SettingsView: View {
                 Task { await model.refreshPack() }
             } label: {
                 HStack {
-                    Text("Refresh Pack")
+                    Text("Refresh offline copy")
                     Spacer()
                     if model.isSyncingPack {
                         ProgressView()
@@ -140,7 +141,7 @@ struct SettingsView: View {
                 }
             }
 
-            Text("This iPhone runs on-device. Base uses your Base's local model; no cloud option here.")
+            Text("This iPhone runs on-device. Your Mac uses its own local model; no cloud option here.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -156,7 +157,7 @@ struct SettingsView: View {
                 Text("Flush now")
                     .frame(minHeight: 44, alignment: .leading)
             }
-            Text("Each Capture is bound to its Base. Captures for another Base stay on this phone until that Base is paired again.")
+            Text("Each Capture is bound to your Mac. Captures for another Mac stay on this phone until that Mac is paired again.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -180,7 +181,7 @@ struct SettingsView: View {
         case .apple:
             return "Available on this iPhone."
         case .base:
-            return "Base is available."
+            return "Your Mac is available."
         }
     }
 }

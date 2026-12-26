@@ -6,9 +6,10 @@ Companion is a private AI companion that turns voice notes, photos and typed
 thoughts into a plain-Markdown Library organized into Spaces on your own Mac —
 and answers from it without sending your life to anyone's cloud.
 
-> **Status: early alpha.** One maintainer, best-effort support. Interfaces and
-> the Library format may change. Read [Caveats](#caveats) before trusting it
-> with anything important.
+> **Status: early alpha.** One maintainer, best-effort support. App interfaces
+> may change; the **Library format v1.0 is a stable contract** with versioning,
+> migration, validation and backup/restore. Read [Caveats](#caveats) and
+> [Limitations](docs/limitations.md) before trusting it with anything important.
 
 ## What it does
 
@@ -57,6 +58,14 @@ and [ADR 0006](docs/adr/0006-companion-as-base-and-commercial-layer.md).
 
 ## Quickstart
 
+Fast path (creates the venv, installs dependencies, generates `companion.yaml` with a token, downloads voices and makes HTTPS certs):
+
+```sh
+cd prototype && sh scripts/bootstrap.sh
+```
+
+Manual path:
+
 Requirements: Python 3.11+ and an Apple Silicon Mac with 16 GB+ RAM for the full
 local pipeline (Linux works for the Base service). You need a local model server:
 Ollama (default) or any OpenAI-compatible server such as llama.cpp, LM Studio,
@@ -64,7 +73,7 @@ vLLM or oMLX. Optional for the Mac app: Xcode Command Line Tools (`swiftc`) and
 Go (`brew install go`).
 
 ```sh
-git clone https://github.com/your-org/companion.git
+git clone https://github.com/<your-org>/companion.git
 cd companion/prototype
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
@@ -110,10 +119,16 @@ Library folder as `spaces.md` and edit the Spaces for yourself.
 - **Local by default.** No account, no telemetry, no analytics. Transcription,
   filing and Ask run against your model server. Your Library is plain files in
   the folder you configure.
-- **Cloud is explicit.** Optional OpenAI-compatible cloud model, off by default
-  and enabled per Space. Local-only items never go to a cloud model.
-- **Transparent egress.** The Trust page lists cloud Ask exports, public-web
-  research questions/URLs and source URL fetches.
+- **Cloud is explicit.** Optional OpenAI-compatible cloud model (LiteLLM proxy
+  or a direct provider such as DeepSeek), off by default. Configure it in
+  **Trust → Cloud intelligence** and choose which features may use it: Cloud
+  Ask in allowed Spaces, Review → Compare with cloud, and Graph → Restructure
+  with cloud. Every outbound request is confirmed and logged; local-only items
+  never go to a cloud model. `prototype/companion.yaml` cloud fields remain
+  supported as defaults.
+- **Transparent egress.** The Trust page lists cloud Ask exports, confirmed
+  cloud Capture comparisons, cloud graph analyses, public-web research
+  questions/URLs and source URL fetches.
 - **Per-device access.** Phones receive their own revocable token; tokens are
   stored hashed in `Library/devices.json`.
 - **No lock-in.** The Markdown Library is the contract; the app is replaceable.
@@ -163,9 +178,11 @@ Search, Report and the other tabs are not native yet. See
 - [Decision records](docs/adr/) — sync, primary Base, open model, shared core,
   open-source and base/commercial boundary (ADRs 0005–0006)
 - [Companion as the open-source base](docs/product/companion-base.md)
-- [Library format v0.1 (draft contract)](docs/product/library-format.md)
-- [Intelligence Pack and eval format (draft)](docs/product/intelligence-pack-format.md)
-- [Adapter, API and privacy/audit contracts](docs/product/adapter-and-api-contracts.md)
+- [Architecture](docs/architecture.md)
+- [Library format v1.0 (stable contract)](docs/product/library-format.md) · [data format](docs/data-format.md)
+- [Intelligence Pack and eval format](docs/product/intelligence-pack-format.md) · [evals](docs/evals.md)
+- [Adapters and plugins](docs/adapters.md) · [adapter/API/privacy contracts](docs/product/adapter-and-api-contracts.md)
+- [Threat model](docs/threat-model.md) · [Limitations](docs/limitations.md)
 - [Open-source readiness checklist](docs/product/oss-readiness.md)
 - [Market scan and SWOT](docs/market-and-swot.md)
 - [Feature list](docs/feature-list.md) and [prototype validation plan](docs/prototype.md)

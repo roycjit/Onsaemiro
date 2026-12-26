@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import AppKit
 import CoreImage
 
@@ -198,7 +199,7 @@ final class ConnectPhoneWindowController: NSWindowController, NSWindowDelegate {
         codeLabel.stringValue = ""
         guard detectRoute() else {
             statusLabel.stringValue = "Not ready"
-            detailLabel.stringValue = "Companion could not find a working connection route. Turn on Tailscale in Connections, or set listen: [127.0.0.1, auto] and HTTPS in companion.yaml."
+            detailLabel.stringValue = "Companion could not find a working connection route. Turn on Tailscale in Connections, or run `sh scripts/bootstrap.sh` to set up HTTPS on your home Wi-Fi."
             spinner.stopAnimation(nil)
             return
         }

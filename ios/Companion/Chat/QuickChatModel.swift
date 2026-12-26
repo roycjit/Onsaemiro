@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import Combine
 import Foundation
 
@@ -73,18 +74,18 @@ final class QuickChatModel: ObservableObject {
             guard app.pack != nil else {
                 appendErrorTurn(
                     question: question,
-                    message: "Sync the Pack first — open the Pack tab and refresh."
+                    message: "Sync the offline copy first — open the Offline tab and refresh."
                 )
                 return nil
             }
             return AppleChatEngine()
         case .base:
             guard !app.needsReconnect else {
-                appendErrorTurn(question: question, message: "Reconnect to your Base.")
+                appendErrorTurn(question: question, message: "Reconnect to your Mac.")
                 return nil
             }
             guard let client = app.baseClient else {
-                appendErrorTurn(question: question, message: "Pair with your Base first.")
+                appendErrorTurn(question: question, message: "Pair with your Mac first.")
                 return nil
             }
             return BaseChatEngine(client: client)

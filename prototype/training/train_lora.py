@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Run mlx_lm.lora with MLX graph compilation disabled.
 
 On this 36 GB M3 Pro, Qwen3.5's compiled training graph grows per sequence

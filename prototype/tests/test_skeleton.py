@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Ticket 01: health, token refusal, listing Spaces, first-start layout, config."""
 
 import datetime as dt
@@ -7,7 +8,6 @@ import pytest
 from companion.config import Config, ConfigError
 from companion.store import FileLibraryStore
 
-from .conftest import TOKEN, Harness
 
 
 def test_health_answers_without_a_token(h):
@@ -116,6 +116,19 @@ def test_config_loads_from_yaml(tmp_path):
     assert c.validation_start == dt.date(2026, 12, 7)
     assert c.ask_idle_seconds == 30
     assert c.piper_voice_de == "voices/de.onnx"
+
+
+def test_config_load_tightens_a_world_readable_file(tmp_path):
+    import os
+    import stat
+
+    if os.name == "nt":
+        pytest.skip("POSIX permissions only")
+    path = tmp_path / "companion.yaml"
+    path.write_text("library_dir: /tmp/lib\ntoken: abc\n", encoding="utf-8")
+    os.chmod(path, 0o644)
+    Config.load(path)
+    assert stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
 
 
 @pytest.mark.parametrize("address", ["0.0.0.0", "::", "8.8.8.8"])

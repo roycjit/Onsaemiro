@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Ticket 02: Hand-off of a typed Capture."""
 
 import pytest

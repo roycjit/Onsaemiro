@@ -1,14 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
 """The one configuration file of the Base service."""
 
 from __future__ import annotations
 
 import datetime as dt
 import ipaddress
+import logging
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import yaml
+
+log = logging.getLogger(__name__)
 
 
 class ConfigError(ValueError):
@@ -102,7 +107,16 @@ class Config:
 
     @classmethod
     def load(cls, path: str | Path) -> "Config":
-        data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        config_path = Path(path)
+        try:
+            if os.name != "nt":
+                mode = config_path.stat().st_mode & 0o777
+                if mode & 0o077:
+                    log.warning("config %s is readable by other users (mode %o); tightening to 600", config_path, mode)
+                    os.chmod(config_path, 0o600)
+        except OSError:
+            pass
+        data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
         known = set(cls.__dataclass_fields__)
         unknown = set(data) - known
         if unknown:

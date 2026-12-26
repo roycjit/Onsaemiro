@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Whisper adapter: default model and MPS-to-CPU fallback."""
 
 from __future__ import annotations
@@ -56,7 +57,6 @@ def test_explicit_device_is_used_directly(fake_constructor):
 
 def test_all_devices_failing_reports_the_download_hint(fake_constructor, monkeypatch):
     calls, _ = fake_constructor
-    calls_fail = {"mps", "cpu"}
 
     # Replace the fake with one that always fails.
     def broken(model, device="cpu", compute_type="int8", local_files_only=False, **kwargs):

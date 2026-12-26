@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Ticket 05: a voice Capture is transcribed and reaches the review."""
 
 from companion.adapters import Transcript

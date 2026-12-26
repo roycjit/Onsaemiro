@@ -6,13 +6,28 @@
 <title>Trust · Companion</title>
 <link rel="stylesheet" href="/common.css">
 <style>
-  .trust-section { margin: 20px 0; }
+  .trust-section { margin: 18px 0; }
   .space-policy { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .space-policy input { width: 17px; height: 17px; }
   .egress { font-size: 0.88rem; }
   .egress li { margin: 8px 0; }
   .lang-row { display: flex; gap: 8px; align-items: center; }
   .lang-row input { flex: 1; max-width: 420px; }
+  .cloud-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px 12px; margin: 12px 0 8px; }
+  .cloud-field { display: grid; gap: 4px; }
+  .cloud-field.wide { grid-column: 1 / -1; }
+  .cloud-field span { font-size: 11.5px; font-weight: 650; color: var(--muted); }
+  .cloud-field input, .cloud-field select { width: 100%; min-height: 38px; font-size: 13px; }
+  .cloud-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); padding: 4px 0; }
+  .cloud-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+  .cloud-features { display: grid; gap: 2px; margin: 6px 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--sunk); }
+  .cloud-features-head { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 2px; }
+  .cloud-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+  .cloud-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 650; padding: 3px 9px; border-radius: 999px; background: var(--sunk); color: var(--muted); }
+  .cloud-badge.on { background: var(--good-bg); color: var(--good); }
+  .cloud-badge.off { background: var(--warn-bg); color: var(--warn); }
+  .cloud-hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  @media (max-width: 640px) { .cloud-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -21,8 +36,54 @@
 </header>
 <main>
   <h2>Trust &amp; data</h2>
-  <p class="muted">Local by default. Cloud is off for every Space until you allow it here; every outbound request is listed below.</p>
+  <p class="muted">Local by default. Cloud is off until you configure it and choose what may use it; every outbound request is listed below.</p>
   <p class="status" id="status"></p>
+
+  <section class="trust-section card" id="cloud-intelligence" style="padding:16px 18px">
+    <div class="row">
+      <h3 style="margin:0">Cloud intelligence</h3>
+      <span class="spacer"></span>
+      <span id="cloud-badge" class="cloud-badge">Not configured</span>
+    </div>
+    <p class="cloud-hint">Optional cloud model, off by default. Connect a <strong>LiteLLM proxy</strong> or a direct OpenAI-compatible API such as DeepSeek. For LiteLLM, put the DeepSeek key in LiteLLM and point Companion at your proxy URL. The key is stored locally in <code>Library/cloud-settings.json</code> and is only sent to the API base URL above.</p>
+
+    <div class="cloud-grid">
+      <label class="cloud-field">
+        <span>Provider</span>
+        <select id="cloud-provider"></select>
+      </label>
+      <label class="cloud-field">
+        <span>Model</span>
+        <input id="cloud-model" type="text" placeholder="deepseek-chat" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="cloud-field wide">
+        <span>API base URL</span>
+        <input id="cloud-url" type="url" placeholder="http://127.0.0.1:4000/v1" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="cloud-field wide">
+        <span>API key</span>
+        <input id="cloud-key" type="password" placeholder="sk-… (leave blank to keep the saved key)" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+
+    <label class="cloud-check"><input type="checkbox" id="cloud-enabled"> <span>Enable cloud model</span></label>
+    <label class="cloud-check"><input type="checkbox" id="cloud-clear-key"> <span>Remove saved API key</span></label>
+
+    <div class="cloud-features">
+      <div class="cloud-features-head">Use the cloud model for</div>
+      <label class="cloud-check"><input type="checkbox" id="cloud-feature-ask"> <span>Cloud Ask in Spaces allowed below</span></label>
+      <label class="cloud-check"><input type="checkbox" id="cloud-feature-review"> <span>Review → Compare with cloud</span></label>
+      <label class="cloud-check"><input type="checkbox" id="cloud-feature-graph"> <span>Graph → Restructure with cloud</span></label>
+    </div>
+
+    <div class="cloud-actions">
+      <button type="button" id="cloud-save" class="primary">Save cloud settings</button>
+      <button type="button" id="cloud-test">Test connection</button>
+      <span class="spacer"></span>
+      <span class="small muted" id="cloud-key-state"></span>
+    </div>
+    <p class="status" id="cloud-msg"></p>
+  </section>
 
   <section class="trust-section card" style="padding:14px 16px">
     <div class="row"><h3 style="margin:0">Library export &amp; backup</h3><span class="spacer"></span><button id="export" class="primary">Download Library zip</button></div>
@@ -37,7 +98,7 @@
 
   <section class="trust-section card" style="padding:14px 16px">
     <h3>Transcription languages</h3>
-    <p class="muted small">Whisper language allow-list (comma separated ISO codes). Leave empty for auto-detect any language.</p>
+    <p class="muted small">Languages to transcribe, comma-separated (for example en, de). Leave empty to detect the language automatically.</p>
     <div class="lang-row"><input id="languages" type="text" placeholder="en, de"><button id="save-languages">Save</button></div>
   </section>
 
@@ -49,12 +110,101 @@
 <script src="/common.js"></script>
 <script>
 const statusEl = document.getElementById("status");
+const cloudMsg = document.getElementById("cloud-msg");
+let cloudProviders = [];
+let previousProvider = "";
+
+function providerDefault(provider) {
+  return (cloudProviders.find((p) => p.id === provider) || {}).default_url || "";
+}
+
+function fillCloud(cloud) {
+  cloudProviders = cloud.providers || [];
+  const select = document.getElementById("cloud-provider");
+  select.innerHTML = cloudProviders.map((p) => `<option value="${Companion.esc(p.id)}">${Companion.esc(p.label)}</option>`).join("");
+  select.value = cloud.provider || "litellm";
+  previousProvider = select.value;
+  document.getElementById("cloud-url").value = cloud.api_url || "";
+  document.getElementById("cloud-model").value = cloud.model || "";
+  const keyInput = document.getElementById("cloud-key");
+  keyInput.value = "";
+  keyInput.placeholder = cloud.api_key_set ? "Saved — leave blank to keep current key" : "sk-… (optional for a local LiteLLM proxy)";
+  document.getElementById("cloud-clear-key").checked = false;
+  document.getElementById("cloud-enabled").checked = !!cloud.enabled;
+  const features = cloud.features || {};
+  document.getElementById("cloud-feature-ask").checked = features.ask !== false;
+  document.getElementById("cloud-feature-review").checked = features.review_compare !== false;
+  document.getElementById("cloud-feature-graph").checked = features.graph_analysis !== false;
+  document.getElementById("cloud-key-state").textContent = cloud.api_key_set ? "API key saved locally" : "No API key saved";
+  const badge = document.getElementById("cloud-badge");
+  if (cloud.enabled && cloud.api_url && cloud.model) {
+    badge.textContent = `Using ${cloud.model}`;
+    badge.className = "cloud-badge on";
+  } else if (cloud.api_url || cloud.model) {
+    badge.textContent = "Configured but disabled";
+    badge.className = "cloud-badge off";
+  } else {
+    badge.textContent = "Not configured";
+    badge.className = "cloud-badge";
+  }
+}
+
+function cloudFormBody() {
+  const body = {
+    provider: document.getElementById("cloud-provider").value,
+    api_url: document.getElementById("cloud-url").value.trim(),
+    model: document.getElementById("cloud-model").value.trim(),
+    enabled: document.getElementById("cloud-enabled").checked,
+    features: {
+      ask: document.getElementById("cloud-feature-ask").checked,
+      review_compare: document.getElementById("cloud-feature-review").checked,
+      graph_analysis: document.getElementById("cloud-feature-graph").checked,
+    },
+    clear_key: document.getElementById("cloud-clear-key").checked,
+  };
+  const key = document.getElementById("cloud-key").value.trim();
+  if (key) body.api_key = key;
+  return body;
+}
+
+document.getElementById("cloud-provider").addEventListener("change", (e) => {
+  const urlInput = document.getElementById("cloud-url");
+  const oldDefault = providerDefault(previousProvider);
+  const newDefault = providerDefault(e.target.value);
+  if (!urlInput.value.trim() || urlInput.value.trim() === oldDefault) urlInput.value = newDefault;
+  previousProvider = e.target.value;
+});
+
+document.getElementById("cloud-save").addEventListener("click", async () => {
+  Companion.status(cloudMsg, "Saving…");
+  try {
+    const saved = await Companion.api("/api/cloud/settings", { method: "PUT", json: cloudFormBody() });
+    fillCloud(saved);
+    Companion.status(cloudMsg, "Cloud settings saved.", "ok");
+    await load();
+  } catch (err) {
+    if (err.message !== "token") Companion.status(cloudMsg, err.message, "error");
+  }
+});
+
+document.getElementById("cloud-test").addEventListener("click", async () => {
+  Companion.status(cloudMsg, "Testing connection…");
+  try {
+    const result = await Companion.api("/api/cloud/test", { method: "POST", json: cloudFormBody() });
+    Companion.status(cloudMsg, `Connection OK — ${result.model} at ${result.api_url}. Save to use it.`, "ok");
+  } catch (err) {
+    if (err.message !== "token") Companion.status(cloudMsg, err.message, "error");
+  }
+});
+
 async function load() {
   try {
-    const [trust, settings] = await Promise.all([
+    const [trust, settings, cloud] = await Promise.all([
       Companion.api("/api/trust?limit=100"),
       Companion.api("/api/settings"),
+      Companion.api("/api/cloud/settings"),
     ]);
+    fillCloud(cloud);
     document.getElementById("languages").value = (settings.languages || []).join(", ");
     document.getElementById("policies").innerHTML = trust.spaces.map((s) => `<label class="space-policy">
       <input type="checkbox" data-space="${Companion.esc(s.id)}" ${s.cloud_allowed ? "checked" : ""}>
@@ -66,6 +216,8 @@ async function load() {
       if (e.type === "outbound_research") return `<li><strong>${Companion.esc(when)}</strong> · public web research: ${Companion.esc(e.question || "")}<br><span class="muted">${Companion.esc((e.urls || []).join(", "))}</span></li>`;
       if (e.type === "outbound_fetch") return `<li><strong>${Companion.esc(when)}</strong> · fetched Source URL: ${Companion.esc(e.url || "")}</li>`;
       if (e.type === "cloud_export") return `<li><strong>${Companion.esc(when)}</strong> · cloud Ask in Space ${Companion.esc(e.space || "")}: ${Companion.esc(e.question || "")} <span class="muted">(${Companion.esc(e.memories_sent || 0)} Memories sent to ${Companion.esc(e.model || "cloud")})</span></li>`;
+      if (e.type === "cloud_capture_analysis") return `<li><strong>${Companion.esc(when)}</strong> · cloud comparison for Capture ${Companion.esc(e.capture_id || "")} <span class="muted">(${Companion.esc(e.images || 0)} image${Number(e.images || 0) === 1 ? "" : "s"}, ${e.has_audio ? "audio transcript" : "text"}, ${Companion.esc(e.chars || 0)} chars sent to ${Companion.esc(e.model || "cloud")}; ${Companion.esc(e.latency_ms || 0)} ms)</span></li>`;
+      if (e.type === "cloud_graph_analysis") return `<li><strong>${Companion.esc(when)}</strong> · cloud graph restructuring (${Companion.esc(e.spaces || 0)} Spaces, ${Companion.esc(e.memories_sent || 0)} Memories sent to ${Companion.esc(e.model || "cloud")}; ${Companion.esc(e.proposed_spaces || 0)} proposed Spaces, ${Companion.esc(e.moves || 0)} moves; ${Companion.esc(e.latency_ms || 0)} ms)</span></li>`;
       return `<li>${Companion.esc(JSON.stringify(e))}</li>`;
     }).join("") : '<li class="muted">Nothing has left this Mac.</li>';
   } catch (e) { if (e.message !== "token") Companion.status(statusEl, e.message, "error"); }

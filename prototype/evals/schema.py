@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Golden case schemas. All labels are human-authored and synthetic."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import Foundation
 import Security
 import Darwin
@@ -294,24 +295,13 @@ final class CompanionHTTP {
         }
     }
 
-    /// Send a text Capture from the Mac quick-capture path to the Base.
+    /// Send a text Capture from the optional Hex dictation path to the Base.
     func postTextCapture(text: String, capturedAt: Date = Date()) async -> Bool {
         let (captureID, stamp) = capturedStamp(capturedAt)
         let boundary = "Boundary-\(UUID().uuidString)"
         let body = multipart(boundary: boundary, fields: [
             ("capture_id", captureID), ("kind", "text"), ("captured_at", stamp), ("text", text),
         ], file: nil)
-        return await postMultipart(body: body, boundary: boundary)
-    }
-
-    /// Send a raw voice Capture from the Mac quick-capture path to the Base.
-    func postVoiceCapture(audioURL: URL, capturedAt: Date = Date()) async -> Bool {
-        guard let audio = try? Data(contentsOf: audioURL), !audio.isEmpty else { return false }
-        let (captureID, stamp) = capturedStamp(capturedAt)
-        let boundary = "Boundary-\(UUID().uuidString)"
-        let body = multipart(boundary: boundary, fields: [
-            ("capture_id", captureID), ("kind", "voice"), ("captured_at", stamp),
-        ], file: ("audio", "raw.m4a", "audio/mp4", audio))
         return await postMultipart(body: body, boundary: boundary)
     }
 }

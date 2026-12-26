@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Ticket 07: spoken Asks, and speech in the answer's language."""
 
 import base64

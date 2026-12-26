@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import SwiftUI
 
 struct PackView: View {
@@ -23,7 +24,7 @@ struct PackView: View {
                     emptyStateSection
                 }
             }
-            .navigationTitle("Pack")
+            .navigationTitle("Offline copy")
             .navigationDestination(for: String.self) { spaceID in
                 SpaceDetailView(spaceID: spaceID)
             }
@@ -52,7 +53,7 @@ struct PackView: View {
 
                 if pack.truncated {
                     Label(
-                        "The Pack was trimmed to fit the 5 MB limit. Lowest-ranked memories were left out.",
+                        "The offline copy was trimmed to fit the 5 MB limit. Lowest-ranked memories were left out.",
                         systemImage: "exclamationmark.triangle"
                     )
                     .font(.footnote)
@@ -75,7 +76,7 @@ struct PackView: View {
     private var emptyStateSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 12) {
-                Label("Pack not synced yet. Refresh from your Base.", systemImage: "shippingbox")
+                Label("Nothing saved offline yet. Refresh from your Mac.", systemImage: "shippingbox")
                     .font(.body)
                 if let packError = model.packError {
                     Label(packError, systemImage: "exclamationmark.triangle.fill")
@@ -95,12 +96,12 @@ struct PackView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                TextField("Search Pack", text: $query)
+                TextField("Search offline copy", text: $query)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.search)
-                    .accessibilityLabel("Search Pack")
-                    .accessibilityHint("Searches Memories, Briefs and To-dos in this Pack")
+                    .accessibilityLabel("Search offline copy")
+                    .accessibilityHint("Searches Memories, Briefs and To-dos in this offline copy")
                 if !query.isEmpty {
                     Button {
                         query = ""
@@ -120,7 +121,7 @@ struct PackView: View {
     private func spacesSection(for pack: Pack) -> some View {
         Section("Spaces") {
             if pack.spaces.isEmpty {
-                Text("No Spaces in this Pack yet.")
+                Text("No Spaces saved offline yet.")
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(pack.spaces) { space in
@@ -152,8 +153,8 @@ struct PackView: View {
         }
         .buttonStyle(.bordered)
         .disabled(model.isSyncingPack)
-        .accessibilityLabel(model.isSyncingPack ? "Refreshing Pack" : "Refresh Pack")
-        .accessibilityHint("Fetches the latest Pack from your Base")
+        .accessibilityLabel(model.isSyncingPack ? "Refreshing offline copy" : "Refresh offline copy")
+        .accessibilityHint("Fetches the latest offline copy from your Mac")
     }
 }
 
@@ -163,7 +164,7 @@ struct PackSearchResultsView: View {
     var body: some View {
         Section("Search Results") {
             if hits.isEmpty {
-                Text("No matches in this Pack.")
+                Text("No matches in this offline copy.")
                     .foregroundStyle(.secondary)
                     .frame(minHeight: 44, alignment: .leading)
             } else {
@@ -228,7 +229,7 @@ struct SpaceDetailView: View {
                 ContentUnavailableView(
                     "Space Not Available",
                     systemImage: "shippingbox",
-                    description: Text("This Space is no longer in the Pack on this phone.")
+                    description: Text("This Space is no longer in the offline copy on this phone.")
                 )
             }
         }

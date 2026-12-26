@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Ticket 02: Processing files a typed Capture into proposals for the review."""
 
 FILING = {

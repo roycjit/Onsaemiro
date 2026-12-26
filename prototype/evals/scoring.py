@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Deterministic scoring for the golden suites.
 
 No judge model is used. Labels contain synonym groups: each group is a list of

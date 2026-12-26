@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 from pathlib import Path
 
 
@@ -33,6 +34,19 @@ def test_todos_reject_bad_input(h):
     assert h.client.post("/api/todos", json={"space": "nope", "text": "x"}).status_code == 404
     assert h.client.patch("/api/todos", json={"space": "kitchen-renovation", "index": "x"}).status_code == 422
     assert h.client.patch("/api/todos", json={"space": "kitchen-renovation", "index": 0, "done": True}).status_code == 404
+
+
+def test_todo_toggle_rejects_unknown_and_traversal_spaces(fh):
+    # An unknown Space id (including a path-traversal attempt) must be refused
+    # before any file is touched; a paired device token must not be able to
+    # rewrite arbitrary To-dos.md files.
+    evil = fh.library_dir / "outside" / "To-dos.md"
+    evil.parent.mkdir(parents=True, exist_ok=True)
+    evil.write_text("# To-dos\n\n- [ ] keep me\n", encoding="utf-8")
+    for space in ("nope", "../outside", "../../outside"):
+        r = fh.client.patch("/api/todos", json={"space": space, "index": 0, "done": True})
+        assert r.status_code == 404, space
+    assert evil.read_text(encoding="utf-8") == "# To-dos\n\n- [ ] keep me\n"
 
 
 def test_file_todo_toggle_keeps_markdown_shape(fh):

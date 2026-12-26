@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The Pack: an offline snapshot of active Spaces, Briefs, Memories and To-dos for phones."""
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ def build_pack(store, clock, *, max_bytes: int = PACK_MAX_BYTES) -> dict:
     for space in store.load_spaces():
         if space.id == UNSURE_ID:
             continue
-        brief = briefs.build_brief(store, clock, space.id)
+        brief = briefs.build_brief(store, clock, space.id, persist=False)
         memories = sorted(store.list_memories(space.id), key=_memory_order)
         index = len(spaces)
         packed_space = {

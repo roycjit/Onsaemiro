@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Spec: nothing is sent outside the laptop at run time."""
 
 import sys

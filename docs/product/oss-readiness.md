@@ -7,25 +7,24 @@ repo; this file and ADR 0006 describe the public boundary.
 
 ## 1. Contracts and specs (highest priority)
 
-- [x] **Library format v0.1 spec**: directory layout, front matter, schemas,
-      IDs, event types, invariants, experimental sidecars — see
-      [library-format.md](library-format.md). Still TODO: version marker and
-      migration tooling; JSON Schemas.
-- [x] **Intelligence Pack / eval format v0.1 (draft + validator)**: manifest,
+- [x] **Library format v1.0 frozen**: directory layout, front matter, schemas,
+      IDs, events, sidecars, invariants, `library.json` marker + migration,
+      validation, zip export and safe restore — see
+      [library-format.md](library-format.md), `prototype/companion/library_format.py`,
+      `tests/test_library_format.py`.
+- [x] **Intelligence Pack / eval format v0.1 + runnable CLI**: manifest,
       provenance, workflow cases, rubrics/run/grading shapes in
       [intelligence-pack-format.md](intelligence-pack-format.md); implemented
-      `prototype/evals/pack.py`, `python -m evals pack validate <dir>`, tests,
-      and reference pack `example-procurement-synthetic`. Still TODO: pack
-      run/compare/export/import and rubric/run/grading model validation.
-- [x] **Adapter/API/security contract (draft)**: documented in
-      [adapter-and-api-contracts.md](adapter-and-api-contracts.md) — language
-      model/STT/TTS interfaces, HTTP API groups, pairing/device tokens,
-      local-only/per-Space cloud policy, egress events, Hand-off/outbox.
-      Still TODO: generated OpenAPI, JSON Schemas, CLI/MCP interface spec,
-      reference adapter docs.
-- [ ] Decide what is a frozen contract vs may change; update README caveats
-      accordingly (Library/Pack formats now documented as v0.1 draft; migration
-      marker pending).
+      `prototype/evals/pack.py`, `python -m evals pack validate|run|compare`,
+      tests, and reference pack `example-procurement-synthetic`. Still TODO:
+      export/import, semantic judge/human-grading import, standard-suite pack run.
+- [x] **Adapter/API/security contracts documented**:
+      [adapter-and-api-contracts.md](adapter-and-api-contracts.md),
+      [adapters.md](../adapters.md), [architecture.md](../architecture.md),
+      [threat-model.md](../threat-model.md), [limitations.md](../limitations.md);
+      OpenAPI is served at `/openapi.json`; CLI/MCP status documented (MCP roadmap).
+- [x] Decide frozen contracts vs alpha interfaces: Library format **v1.0 stable**;
+      Pack format **v0.1 open draft**; README/limitations updated.
 
 ## 2. Runnable, reproducible first-run experience
 
@@ -43,12 +42,12 @@ repo; this file and ADR 0006 describe the public boundary.
 
 ## 3. Privacy and trust made verifiable
 
-- [ ] README/privacy model/security/threat model/limitations accurate:
+- [x] README/privacy model/security/threat model/limitations accurate:
       plaintext Library on disk, single-user, not audited, cloud opt-in only,
       no telemetry/account in Companion.
-- [ ] Tests/docs proving local-only default and no unexpected outbound calls;
+- [x] Tests/docs proving local-only default and no unexpected outbound calls;
       egress log, per-Space cloud policy, device token hashing/revocation,
-      export/delete/backup.
+      export/delete/backup (`tests/test_privacy_contract.py` and others).
 - [ ] Consent/provenance fields for synthetic/permissioned data; no personal
       Library content or secrets in repo/history.
 - [ ] Third-party license/NOTICE (models, voices, libraries, Obsidian
@@ -57,8 +56,8 @@ repo; this file and ADR 0006 describe the public boundary.
 
 ## 4. Evals as an open primitive
 
-- [ ] `python -m evals run/compare/validate` works from a fresh clone with the
-      synthetic golden data; README/CLI docs clear.
+- [x] `python -m evals run/compare/validate` and `pack validate|run|compare`
+      documented and tested with synthetic data; README/CLI docs clear.
 - [ ] Publish a reproducible baseline result/scorecard with date, dataset
       version, model, hardware, and known limits.
 - [ ] Document the calibration protocol (human sample, judge validation,
@@ -77,9 +76,10 @@ repo; this file and ADR 0006 describe the public boundary.
       requires adding a new public remote and verifying a fresh clone.
 - [ ] Verify whole history with the scrub checklist grep/objects commands and
       a fresh clone; rotate any exposed tokens/keys.
-- [ ] Required files: LICENSE (Apache-2.0), NOTICE, SECURITY.md,
+- [x] Required files: LICENSE (Apache-2.0), NOTICE, SECURITY.md,
       CONTRIBUTING.md (DCO, no CLA), CODE_OF_CONDUCT.md, README, docs index,
-      ADRs 0001–0006, limitations, CI, .gitignore, issue/PR templates.
+      ADRs 0001–0006, architecture/evals/adapters/threat-model/limitations,
+      CI, .gitignore, issue/PR templates.
 - [ ] Check project name/trademark before launch; state brand/forks rule.
 - [ ] Launch artifacts: 2-minute demo, architecture diagram, synthetic
       benchmark report, honest alpha post; no fake logos/testimonials.

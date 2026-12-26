@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import Foundation
 
 enum TrustMode: String, Codable, Equatable, Sendable {

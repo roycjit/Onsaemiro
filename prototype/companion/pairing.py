@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Device pairing and per-device tokens for the phone app.
 
 A short one-time code shown by the Mac app (inside a QR's URL fragment) is
@@ -154,22 +155,22 @@ class PairingManager:
             now = self.clock.now()
             if not p or now >= p["expires_at"]:
                 raise PairingError("pairing code is invalid or expired", 400)
+            if p["attempts"] >= MAX_ATTEMPTS:
+                self._pairing = None
+                raise PairingError("too many attempts; show a new code on the Mac", 429)
+            cleaned = self._normalize(code)
+            if len(cleaned) != CODE_LENGTH or not hmac.compare_digest(cleaned, p["code"]):
+                p["attempts"] += 1
+                raise PairingError("pairing code is invalid or expired", 400)
             if p.get("claimed_device_id"):
-                # The same code stays claimable until it expires: iOS gives Safari and
-                # the Home Screen app separate storage, so the installed app may need to
-                # claim once more and should get the same device token.
+                # The same *valid* code stays claimable until it expires: iOS gives
+                # Safari and the Home Screen app separate storage, so the installed app
+                # may need to claim once more and should get the same device token.
                 device = next((d for d in self._load() if d.get("id") == p["claimed_device_id"]), None)
                 token = p.get("claimed_token")
                 if device and token:
                     return {"token": token, "device": _public(device)}
                 raise PairingError("pairing code was already used", 400)
-            if p["attempts"] >= MAX_ATTEMPTS:
-                self._pairing = None
-                raise PairingError("too many attempts; show a new code on the Mac", 429)
-            p["attempts"] += 1
-            cleaned = self._normalize(code)
-            if len(cleaned) != CODE_LENGTH or not hmac.compare_digest(cleaned, p["code"]):
-                raise PairingError("pairing code is invalid or expired", 400)
             token = "cpd_" + secrets.token_urlsafe(32)
             stamp = self.clock.now().isoformat()
             device = {

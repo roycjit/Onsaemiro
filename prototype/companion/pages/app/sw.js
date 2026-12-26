@@ -1,6 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
 // Companion phone app: keeps the app shell offline. Never caches "/api/" calls,
 // so Review, Ask and Report always show what the Base has now.
-const VERSION = "companion-app-19";
+const VERSION = "companion-app-21";
 const SHELL = [
   "/app/",
   "/app/app.js",

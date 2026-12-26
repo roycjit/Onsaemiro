@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Local-first Deep Research: public web sources → cited facts/decisions for review.
 
 Only the question, search terms and public page URLs leave the Mac. No Library
@@ -7,7 +8,6 @@ written into the Library only after explicit acceptance.
 
 from __future__ import annotations
 
-import datetime as dt
 import re
 import uuid
 from html.parser import HTMLParser
@@ -16,10 +16,10 @@ from urllib.parse import parse_qs, unquote, urlparse
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from . import sources as sources_mod
+from . import net_safety, sources as sources_mod
 from .models import MEMORY_TYPES, Memory, Source
 from .spaces import UNSURE
-from .store import LibraryStore, NotFound
+from .store import LibraryStore
 
 
 class ResearchError(ValueError):
@@ -106,12 +106,13 @@ def _clean_url(href: str) -> str:
 
 
 def search_web(query: str, limit: int = 4, get=None) -> list[dict]:
-    getter = get or (lambda url, params=None: httpx.get(url, params=params, timeout=20,
-                                                          follow_redirects=True,
-                                                          headers={"User-Agent": "Companion/0.1 local research"}))
+    getter = get or (lambda url, params=None: net_safety.fetch_public_get(
+        url, params=params, timeout=20, headers={"User-Agent": "Companion/0.1 local research"}))
     try:
         response = getter("https://html.duckduckgo.com/html/", {"q": query})
         response.raise_for_status()
+    except net_safety.UnsafeUrlError as e:
+        raise ResearchError(f"web search blocked: {e}") from e
     except httpx.HTTPError as e:
         raise ResearchError(f"web search failed: {e}") from e
     parser = _SearchParser()
@@ -131,18 +132,22 @@ def search_web(query: str, limit: int = 4, get=None) -> list[dict]:
 
 
 def fetch_page(url: str, max_chars: int = 5000, get=None) -> dict:
-    getter = get or (lambda target: httpx.get(target, timeout=20, follow_redirects=True,
-                                               headers={"User-Agent": "Companion/0.1 local research"}))
+    getter = get or (lambda target: net_safety.fetch_public_get(
+        target, timeout=20, headers={"User-Agent": "Companion/0.1 local research"}))
     try:
+        net_safety.validate_public_url(url)
         response = getter(url)
         response.raise_for_status()
+    except net_safety.UnsafeUrlError as e:
+        raise ResearchError(f"refusing to read {url}: {e}") from e
     except httpx.HTTPError as e:
         raise ResearchError(f"could not read {url}: {e}") from e
     content_type = response.headers.get("content-type", "")
-    if "html" in content_type or "<html" in response.text[:500].lower():
-        title, text = sources_mod.extract_html(response.text)
+    text_body = response.text
+    if "html" in content_type or "<html" in text_body[:500].lower():
+        title, text = sources_mod.extract_html(text_body)
     else:
-        title, text = "", response.text.strip()
+        title, text = "", text_body.strip()
     return {"url": url, "title": title or url, "text": text[:max_chars]}
 
 

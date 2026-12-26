@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Optional local ICS calendar context for calendar-aware Capture filing."""
 
 from __future__ import annotations

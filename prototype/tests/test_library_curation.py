@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Mac app backend: curation of Memories, Space context inspector, activity feed,
 Obsidian index notes, and the worker waiting while the model is not loaded."""
 

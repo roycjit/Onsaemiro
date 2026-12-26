@@ -2,8 +2,8 @@
 
 A native AppKit window around the Companion Base's pages, plus the phone
 pairing wizard and lifecycle helpers. It keeps the whole Mac side of the
-Library in one place: Capture, Review, To-dos, Ask, Search, Spaces, Sources,
-Research, Consolidate, Assistants, Trust, Context, Activity and Report.
+Library in one place: Capture, Review, To-dos, Ask, Search, Spaces, Graph,
+Sources, Research, Consolidate, Assistants, Trust, Context, Activity and Report.
 
 ## Build and install
 
@@ -26,20 +26,18 @@ repo moves. The app is ad-hoc signed for local use.
   **Search**, **Spaces**, plus **More** for everything else. Expand it with the
   toolbar sidebar button, `⌘\` or **Window → Toggle Sidebar**; expanded, pages
   are grouped into Core / Library / Automate / System.
-- A native unified toolbar with quick voice capture, **Connect iPhone**,
+- A native unified toolbar with **Connect iPhone**,
   a single status chip (click for Base / model / Remote details, Connections
   and Trust), Outbox, Settings, Obsidian, Library folder and Reload.
 - `⌘K` opens a Go-to palette for every page and action.
 - The phone app embedded in the Capture page hides its own bottom tabs and
   header; Outbox and Settings are in the toolbar.
 
-### Quick voice capture
+### Hex Dictation to Review
 
-Press `⌃⌥Space` anywhere (or use the toolbar mic / **Companion → Quick Voice
-Capture**), speak, and press `⌃⌥Space` again. Companion records a raw `.m4a` with
-`AVAudioRecorder`, uploads it to the Base as a voice Capture, and opens Review.
-**Companion → Hex Dictation to Review** is an optional path that uses installed
-Hex (`hex dictation start --print --json` / stop) to create a text Capture.
+An optional menu action under **Companion → Hex Dictation to Review** uses
+installed Hex (`hex dictation start --print --json` / stop) to create a text
+Capture and open Review. The main voice recording flow lives in Capture.
 
 ### Connect iPhone
 

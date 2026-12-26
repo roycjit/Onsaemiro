@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Model adapters: language model, speech-to-text and text-to-speech.
 
 Each is a small interface. Real versions use Ollama, Whisper and Piper; the
@@ -34,6 +35,13 @@ class LanguageModel(ABC):
     def file_image(self, system: str, user: str, image: bytes, filename: str, schema: dict) -> dict:
         """Structured filing from an image Capture. Models without vision refuse."""
         raise ModelError("this language model cannot read images")
+
+    def file_images(self, system: str, user: str, images: list[tuple[bytes, str]], schema: dict) -> dict:
+        """Structured filing from multiple images in one Capture."""
+        if len(images) == 1:
+            image, filename = images[0]
+            return self.file_image(system, user, image, filename, schema)
+        raise ModelError("this language model cannot read multiple images")
 
     @abstractmethod
     def preload(self, prefix: str) -> None:

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Unit tests for the OpenAI-compatible adapter: what it sends and what it
 accepts back, against a stubbed HTTP layer. No server needed."""
 
@@ -29,18 +30,27 @@ def stub(monkeypatch):
     recorded: list = []
     replies: list = []
 
-    def post(url, json=None, timeout=None, **kwargs):
-        recorded.append(("post", url, json))
-        status, body = replies.pop(0)
-        return httpx.Response(status, json=body, request=httpx.Request("POST", url))
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
 
-    def get(url, timeout=None, **kwargs):
-        recorded.append(("get", url, None))
-        status, body = replies.pop(0)
-        return httpx.Response(status, json=body, request=httpx.Request("GET", url))
+        def post(self, url, json=None, timeout=None, **kwargs):
+            recorded.append(("post", url, json))
+            status, body = replies.pop(0)
+            return httpx.Response(status, json=body, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr(mod.httpx, "post", post)
-    monkeypatch.setattr(mod.httpx, "get", get)
+        def get(self, url, timeout=None, **kwargs):
+            recorded.append(("get", url, None))
+            status, body = replies.pop(0)
+            return httpx.Response(status, json=body, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(mod.httpx, "Client", FakeClient)
+
+    def reject(*args, **kwargs):
+        raise AssertionError("adapter must reuse its httpx.Client, not call httpx.post/get")
+
+    monkeypatch.setattr(mod.httpx, "post", reject)
+    monkeypatch.setattr(mod.httpx, "get", reject)
     return recorded, replies
 
 
@@ -182,11 +192,15 @@ def test_custom_headers_are_forwarded(monkeypatch):
 
     seen = {}
 
-    def post(url, json=None, timeout=None, headers=None):
-        seen["headers"] = headers
-        return httpx.Response(200, json=_reply('{"answer": "ok"}'), request=httpx.Request("POST", url))
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
 
-    monkeypatch.setattr(mod.httpx, "post", post)
+        def post(self, url, json=None, timeout=None, headers=None, **kwargs):
+            seen["headers"] = headers
+            return httpx.Response(200, json=_reply('{"answer": "ok"}'), request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(mod.httpx, "Client", FakeClient)
     OpenAICompatModel(URL, "test-model", 0, headers={"Authorization": "Bearer k"}).file("s", "u", SCHEMA)
     assert seen["headers"] == {"Authorization": "Bearer k"}
 

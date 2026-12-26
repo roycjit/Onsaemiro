@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import Foundation
 import SwiftUI
 
@@ -168,7 +169,7 @@ final class AppModel: ObservableObject {
 
     func pair(baseRaw: String, codeRaw: String) async -> Bool {
         guard let endpoint = BaseEndpoint(raw: baseRaw) else {
-            pairingError = "Enter a Base address that starts with https://."
+            pairingError = "Enter your Mac's address that starts with https://."
             return false
         }
         guard let code = PairingLink.normalizeCode(codeRaw) else {
@@ -312,7 +313,7 @@ final class AppModel: ObservableObject {
                 packError = nil
             } catch {
                 guard isCurrentSession(capturedSession, endpoint: capturedEndpoint) else { return }
-                packError = "Could not save the Pack: \(error.localizedDescription)"
+                packError = "Could not save the offline copy: \(error.localizedDescription)"
             }
         } catch BaseClientError.unauthorized {
             guard isCurrentSession(capturedSession, endpoint: capturedEndpoint) else { return }
@@ -332,7 +333,7 @@ final class AppModel: ObservableObject {
 
     func addTextCapture(_ text: String) throws {
         guard let origin = currentOrigin, !origin.isEmpty else {
-            throw OutboxError.storage("Pair with your Base before saving a Capture.")
+            throw OutboxError.storage("Pair with your Mac before saving a Capture.")
         }
         _ = try outboxStore.addText(text, baseOrigin: origin)
         reloadOutbox()
@@ -341,7 +342,7 @@ final class AppModel: ObservableObject {
 
     func addVoiceCapture(data: Data, durationSeconds: Double) throws {
         guard let origin = currentOrigin, !origin.isEmpty else {
-            throw OutboxError.storage("Pair with your Base before saving a Capture.")
+            throw OutboxError.storage("Pair with your Mac before saving a Capture.")
         }
         _ = try outboxStore.addVoice(
             audioData: data,
@@ -465,10 +466,10 @@ final class AppModel: ObservableObject {
             return await AppleChatEngine().availability()
         case .base:
             if needsReconnect {
-                return .unavailable(reason: "Reconnect to your Base.")
+                return .unavailable(reason: "Reconnect to your Mac.")
             }
             guard let client = baseClient else {
-                return .unavailable(reason: "Pair with your Base first.")
+                return .unavailable(reason: "Pair with your Mac first.")
             }
             return await BaseChatEngine(client: client).availability()
         }
