@@ -64,6 +64,32 @@ Fast path (creates the venv, installs dependencies, generates `onsaemiro.yaml` w
 cd prototype && sh scripts/bootstrap.sh
 ```
 
+### See it work
+
+From a fresh clone, walk the five-minute demo path. The demo seeds a small
+**synthetic** Library **offline** — no capture, model or network needed — so you
+can jump straight to Review and Ask. (The model pull is only used by the full
+live capture pipeline.)
+
+1. Pull the default local model (for live capture and filing):
+   ```sh
+   ollama pull qwen3.5:9b
+   ```
+2. Bootstrap the prototype (venv, dependencies, `onsaemiro.yaml`, voices, certs):
+   ```sh
+   sh scripts/bootstrap.sh
+   ```
+3. Seed the synthetic demo Library (refuses to seed a non-empty Library unless
+   `--force`):
+   ```sh
+   .venv/bin/python -m onsaemiro.demo ~/Documents/Onsaemiro\ Library
+   ```
+4. Start the Base, then open the Review and Ask pages:
+   ```sh
+   .venv/bin/python -m onsaemiro onsaemiro.yaml
+   ```
+   Open `https://127.0.0.1:8765/` and go to **Review** and **Ask**.
+
 Manual path:
 
 Requirements: Python 3.11+ and an Apple Silicon Mac with 16 GB+ RAM for the full
