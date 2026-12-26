@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 from onsaemiro import library_format
 from onsaemiro.demo import seed_demo
-from onsaemiro.models import Memory
 
 def test_demo_seeds_spaces_memories_and_todos(h):
     summary = seed_demo(h.store, h.clock)

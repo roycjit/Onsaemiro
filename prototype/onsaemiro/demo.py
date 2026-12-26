@@ -8,6 +8,7 @@ the normal store API so the result stays a valid Library.
 from __future__ import annotations
 
 from .models import Memory
+from .store import LibraryStore
 
 DEMO_SPACES = [
     {"id": "kitchen-renovation", "name": "Kitchen Renovation", "kind": "Project",
@@ -33,7 +34,7 @@ DEMO_TODOS = [
 ]
 
 
-def seed_demo(store, clock) -> dict:
+def seed_demo(store: LibraryStore, clock) -> dict:
     """Seed the synthetic demo data through the store API and refresh indexes."""
     for space in DEMO_SPACES:
         store.ensure_space(
