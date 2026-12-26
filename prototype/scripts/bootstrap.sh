@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # One-command setup for a fresh Onsaemiro Base checkout.
 # Run from the prototype/ folder:  sh scripts/bootstrap.sh
-# Optional env: PYTHON=python3.12  SKIP_VOICES=1
+# Optional env: PYTHON=python3.12  SKIP_VOICES=1  SKIP_DEMO=1
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -59,6 +59,26 @@ PY
     .venv/bin/python scripts/make_certs.py "$LAN_IP" || .venv/bin/python scripts/make_certs.py
   else
     .venv/bin/python scripts/make_certs.py || true
+  fi
+fi
+
+# Synthetic demo Library (skip with SKIP_DEMO=1). Existing Libraries are left alone.
+if [ "${SKIP_DEMO:-0}" != "1" ]; then
+  LIBRARY_DIR="$(.venv/bin/python - <<'PY'
+from pathlib import Path
+import yaml
+
+raw = yaml.safe_load(Path("onsaemiro.yaml").read_text(encoding="utf-8")) or {}
+value = raw.get("library_dir") or "~/Documents/Onsaemiro Library"
+print(Path(str(value)).expanduser())
+PY
+)"
+  LIBRARY_DIR="${LIBRARY_DIR:-$HOME/Documents/Onsaemiro Library}"
+  if .venv/bin/python -m onsaemiro.demo "$LIBRARY_DIR"; then
+    echo "Seeded the synthetic demo Library at $LIBRARY_DIR."
+    echo 'See the "see it work" steps in README.md to explore it in five minutes.'
+  else
+    echo "Demo Library not seeded (already has content?). See the \"see it work\" steps in README.md."
   fi
 fi
 
