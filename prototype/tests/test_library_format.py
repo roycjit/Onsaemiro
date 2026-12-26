@@ -49,9 +49,12 @@ def test_migrate_adds_marker_to_existing_library_and_validate_reports_errors(tmp
 
 
 def test_library_export_includes_marker_and_restores_safely(fh, tmp_path):
-    fh.llm.filing_results = [{"language": "en", "items": [{"kind": "todo", "type": None, "text": "Order tiles",
-                                                          "space": "kitchen-renovation", "people": [], "things": [],
-                                                          "importance": 2}]}]
+    fh.llm.filing_results = [
+        {"segments": [{"text": "Order tiles", "language": "en"}]},
+        {"language": "en", "items": [{"kind": "todo", "type": None, "text": "Order tiles",
+                                      "space": "kitchen-renovation", "people": [], "things": [],
+                                      "importance": 2}]},
+    ]
     fh.hand_off_text("c1", "Order tiles")
     fh.worker.run_once()
     r = fh.client.get("/api/export")

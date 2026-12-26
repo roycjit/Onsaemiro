@@ -10,9 +10,10 @@ import threading
 from pydantic import ValidationError
 
 from .adapters import LanguageModel, ModelError, SpeechToText
+from .filing import FilingError, classify_route, segment
 from .filing_guard import guard_filing
 from .templates import template_addendum
-from .models import CaptureMeta, Filing, Proposal, filing_schema, short_summary
+from .models import CaptureMeta, Filing, Proposal, filing_schema, segmentation_schema, short_summary
 from .spaces import UNSURE_ID, Space
 from .store import LibraryStore, proposal_id
 
@@ -86,10 +87,6 @@ def format_spaces(spaces: list[Space]) -> str:
     return "\n".join(
         f"- id: {s.id} | {s.name} | {s.kind} | in: {s.inside} | out: {s.outside}" for s in spaces
     )
-
-
-class FilingError(Exception):
-    pass
 
 
 class ProcessingPaused(Exception):
@@ -246,29 +243,39 @@ class Worker:
         self.store.mark_transcribed(meta.id, result.text, result.language)
         return result.text, result.language
 
-    def _validate(self, raw: dict, space_ids: list[str]) -> Filing:
-        try:
-            filing = Filing.model_validate(raw)
-        except ValidationError as e:
-            raise FilingError(f"filing output does not match the schema: {e.errors()[0]['msg']}") from e
+    def _validate(self, raw: dict | Filing, space_ids: list[str]) -> Filing:
+        if isinstance(raw, Filing):
+            filing = raw
+        else:
+            try:
+                filing = Filing.model_validate(raw)
+            except ValidationError as e:
+                raise FilingError(f"filing output does not match the schema: {e.errors()[0]['msg']}") from e
         unknown = {i.space for i in filing.items} - set(space_ids)
         if unknown:
             raise FilingError(f"filing output names unknown Spaces: {', '.join(sorted(unknown))}")
         return filing
 
-    def _file(self, meta: CaptureMeta, text: str, spaces: list[Space]) -> Filing:
+    def _file_staged(self, meta: CaptureMeta, user: str, capture_text: str, spaces: list[Space]) -> Filing:
+        """Text pipeline: split into segments, then classify and route them."""
         today = self.clock.now().date().isoformat()
-        system = FILING_SYSTEM.format(today=today, spaces=format_spaces(spaces))
         addendum = template_addendum(meta.template, self.config.library_dir)
-        if addendum:
-            system += "\n" + addendum
-        context = f"Calendar context: {meta.context}\n\n" if meta.context else ""
-        user = f"Captured at {meta.captured_at.strftime('%Y-%m-%d %H:%M')} ({meta.kind}):\n\n{context}{text.strip()}"
         space_ids = [s.id for s in spaces] + [UNSURE_ID]
         with self.model_lock:
-            raw = self.filing_llm.file(system, user, filing_schema(space_ids))
-        filing = self._validate(raw, space_ids)
-        return guard_filing(self.filing_llm, filing, text, space_ids, lock=self.model_lock)
+            segments = segment(self.filing_llm, user, segmentation_schema(), addendum=addendum)
+        if not segments:
+            return Filing(language=meta.language or "en", items=[])
+        with self.model_lock:
+            filing = classify_route(
+                self.filing_llm, segments, spaces, filing_schema(space_ids), today, addendum=addendum
+            )
+        filing = self._validate(filing, space_ids)
+        return guard_filing(self.filing_llm, filing, capture_text, space_ids, lock=self.model_lock)
+
+    def _file(self, meta: CaptureMeta, text: str, spaces: list[Space]) -> Filing:
+        context = f"Calendar context: {meta.context}\n\n" if meta.context else ""
+        user = f"Captured at {meta.captured_at.strftime('%Y-%m-%d %H:%M')} ({meta.kind}):\n\n{context}{text.strip()}"
+        return self._file_staged(meta, user, text, spaces)
 
     def _mixed_audio_attachment(self, meta: CaptureMeta):
         return next((a for a in meta.attachments if a.kind == "audio"), None)
@@ -300,26 +307,21 @@ class Worker:
 
     def _file_mixed(self, meta: CaptureMeta, note: str | None, transcript: str | None,
                     images: list[tuple[bytes, str]], spaces: list[Space]) -> Filing:
+        if not images:
+            combined = "\n".join(part for part in (note, transcript) if part)
+            user = self._mixed_user(meta, note, transcript, 0)
+            return self._file_staged(meta, user, combined, spaces)
         today = self.clock.now().date().isoformat()
-        system = FILING_SYSTEM.format(today=today, spaces=format_spaces(spaces))
-        if images:
-            system += PHOTO_ADDENDUM
+        system = FILING_SYSTEM.format(today=today, spaces=format_spaces(spaces)) + PHOTO_ADDENDUM
         addendum = template_addendum(meta.template, self.config.library_dir)
         if addendum:
             system += "\n" + addendum
         user = self._mixed_user(meta, note, transcript, len(images))
         space_ids = [s.id for s in spaces] + [UNSURE_ID]
-        schema = filing_schema(space_ids, require_summary=bool(images))
+        schema = filing_schema(space_ids, require_summary=True)
         with self.model_lock:
-            if images:
-                raw = self.filing_llm.file_images(system, user, images, schema)
-            else:
-                raw = self.filing_llm.file(system, user, schema)
-        filing = self._validate(raw, space_ids)
-        combined = "\n".join(part for part in (note, transcript) if part)
-        if not images and combined:
-            filing = guard_filing(self.filing_llm, filing, combined, space_ids, lock=self.model_lock)
-        return filing
+            raw = self.filing_llm.file_images(system, user, images, schema)
+        return self._validate(raw, space_ids)
 
     def _file_photo(self, meta: CaptureMeta, image: bytes, spaces: list[Space]) -> Filing:
         today = self.clock.now().date().isoformat()

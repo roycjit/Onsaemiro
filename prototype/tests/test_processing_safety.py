@@ -5,13 +5,13 @@ import pytest
 
 from onsaemiro.adapters import ModelError
 
-from .test_processing import FILING
+from .test_processing import FILING, SEGMENTS
 
 BAD_OUTPUT = {"language": "en", "items": [{"kind": "memory", "text": "no type, no space"}]}
 
 
 def test_invalid_output_is_retried_after_a_gap_then_succeeds(h):
-    h.llm.filing_results = [BAD_OUTPUT, FILING]
+    h.llm.filing_results = [SEGMENTS, BAD_OUTPUT, SEGMENTS, FILING]
     h.hand_off_text("c1")
     assert h.worker.run_once() == "c1"  # attempt 1 fails
     meta = h.store.get_capture("c1")
@@ -27,7 +27,7 @@ def test_invalid_output_is_retried_after_a_gap_then_succeeds(h):
 
 
 def test_gaps_grow_between_retries(h):
-    h.llm.filing_results = [ModelError("down")] * 3 + [FILING]
+    h.llm.filing_results = [ModelError("down")] * 3 + [SEGMENTS, FILING]
     h.hand_off_text("c1")
     h.worker.run_once()
     for gap in (1, 5, 15):
@@ -75,7 +75,7 @@ def test_a_transcription_error_counts_as_a_failed_attempt_and_keeps_the_audio(fh
 
 
 def test_a_capture_waiting_for_a_retry_does_not_block_the_next_one(h):
-    h.llm.filing_results = [ModelError("down"), FILING]
+    h.llm.filing_results = [ModelError("down"), SEGMENTS, FILING]
     h.hand_off_text("a", captured_at="2026-12-10T08:00:00+01:00")
     h.hand_off_text("b", captured_at="2026-12-10T08:10:00+01:00")
     assert h.worker.run_once() == "a"
@@ -115,7 +115,7 @@ def test_a_voice_capture_is_transcribed_while_the_ask_idle_window_is_open(fh):
     fh.clock.advance(seconds=31)
     assert fh.worker.run_once() == "v1"
     assert len(fh.stt.calls) == 1  # the saved transcript is reused for filing
-    assert len(fh.llm.file_calls) == 1
+    assert len(fh.llm.file_calls) == 1  # empty default segmentation skips classification
     assert fh.store.get_capture("v1").status == "processed"
 
 
@@ -156,7 +156,7 @@ def test_meta_read_survives_a_rename_in_progress(tmp_path, monkeypatch):
 
 def test_processing_runs_when_the_server_is_up_but_the_model_is_not_loaded_yet(h):
     h.llm.loaded = False
-    h.llm.filing_results = [FILING]
+    h.llm.filing_results = [SEGMENTS, FILING]
     h.hand_off_text("c1")
     assert h.worker.run_once() == "c1"
     assert h.store.get_capture("c1").status == "processed"
@@ -164,7 +164,7 @@ def test_processing_runs_when_the_server_is_up_but_the_model_is_not_loaded_yet(h
 
 def test_a_capture_waits_while_the_model_server_is_unreachable(h):
     h.llm.server_up = False
-    h.llm.filing_results = [FILING]
+    h.llm.filing_results = [SEGMENTS, FILING]
     h.hand_off_text("c1")
     assert h.worker.run_once() is None
     meta = h.store.get_capture("c1")

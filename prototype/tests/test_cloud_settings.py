@@ -80,8 +80,11 @@ def test_cloud_settings_validation(fh):
 
 
 def test_cloud_feature_toggles_gate_review_ask_and_graph(fh):
-    fh.llm.filing_results = [{"language": "en", "items": [{"kind": "todo", "type": None, "text": "Do it",
-                                                          "space": "health", "people": [], "things": [], "importance": 2}]}]
+    fh.llm.filing_results = [
+        {"segments": [{"text": "Do it", "language": "en"}]},
+        {"language": "en", "items": [{"kind": "todo", "type": None, "text": "Do it",
+                                      "space": "health", "people": [], "things": [], "importance": 2}]},
+    ]
     fh.llm.answer_results = [{"answer": "hi", "language": "en", "memory_ids": []}]
     fh.hand_off_text("c1", "Do it")
     fh.worker.run_once()

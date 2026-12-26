@@ -122,6 +122,43 @@ class ReviewAction(BaseModel):
 # --- What the filing model must return ---------------------------------------
 
 
+class Segment(BaseModel):
+    """One atomic, self-contained item split out of a Capture's text."""
+
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1)
+    language: str | None = None
+
+
+class Segments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    segments: list[Segment]
+
+
+def segmentation_schema() -> dict:
+    """JSON schema for stage 1: split a Capture into text+language segments."""
+    return {
+        "type": "object",
+        "properties": {
+            "segments": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string"},
+                        "language": {
+                            "type": "string",
+                            "description": "ISO 639-1 code of the language this item was said in",
+                        },
+                    },
+                    "required": ["text", "language"],
+                },
+            },
+        },
+        "required": ["segments"],
+    }
+
+
 class FiledItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["memory", "todo"]

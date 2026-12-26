@@ -28,8 +28,14 @@ CLOUD_FILING = {
 }
 
 
+SEGMENTS = {"segments": [
+    {"text": "Kitchen tiles will be white.", "language": "en"},
+    {"text": "Order tiles", "language": "en"},
+]}
+
+
 def setup_capture(h):
-    h.llm.filing_results = [LOCAL_FILING]
+    h.llm.filing_results = [SEGMENTS, LOCAL_FILING]
     h.hand_off_text("c1", "White tiles; order tiles")
     h.worker.run_once()
 
@@ -91,7 +97,7 @@ def test_cloud_compare_does_not_change_local_proposals_and_shows_diff(h):
 def test_cloud_compare_waits_for_processing_and_handles_bad_cloud_output(h):
     setup_capture(h)
     use_cloud(h)
-    h.llm.filing_results = [LOCAL_FILING]
+    h.llm.filing_results = [SEGMENTS, LOCAL_FILING]
     h.hand_off_text("c2", "Second")
     r = h.client.post("/api/captures/c2/cloud-compare", json={"confirm": True})
     assert r.status_code == 409

@@ -6,12 +6,12 @@ import datetime as dt
 import pytest
 import yaml
 
-from .test_processing import FILING
+from .test_processing import FILING, SEGMENTS
 
 
 @pytest.fixture
 def pending(h):
-    h.llm.filing_results = [FILING]
+    h.llm.filing_results = [SEGMENTS, FILING]
     h.hand_off_text("c1", "White tiles, order them, pottery")
     h.worker.run_once()
     return h

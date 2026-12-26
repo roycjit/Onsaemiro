@@ -1,6 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """Ticket 02: Processing files a typed Capture into proposals for the review."""
 
+SEGMENTS = {
+    "segments": [
+        {"text": "Kitchen tiles will be white.", "language": "en"},
+        {"text": "Order tiles", "language": "en"},
+        {"text": "Maybe learn pottery.", "language": "en"},
+    ],
+}
+
 FILING = {
     "language": "en",
     "items": [
@@ -36,18 +44,22 @@ FILING = {
 
 
 def test_worker_sends_text_spaces_today_and_capture_time(h):
+    h.llm.filing_results = [
+        {"segments": [{"text": "White tiles, order them", "language": "en"}]},
+        {"language": "en", "items": []},
+    ]
     h.hand_off_text("c1", "White tiles, order them", captured_at="2026-12-10T08:30:00+01:00")
     assert h.worker.run_once() == "c1"
-    [call] = h.llm.file_calls
-    prompt = call.system + "\n" + call.user
-    assert "White tiles, order them" in call.user
+    segment_call, classify_call = h.llm.file_calls
+    prompt = classify_call.system + "\n" + classify_call.user
+    assert "White tiles, order them" in segment_call.user
     for expected in ["Kitchen Renovation", "kitchen-renovation", "Project", "plans, costs and trades", "other rooms",
                      "Health", "Area", "family members' health", "unsure"]:
         assert expected in prompt
-    assert "2026-12-10" in prompt  # today
-    assert "08:30" in call.user  # the Capture's time
-    assert "translat" in call.system.lower()  # it tells the model not to translate
-    assert call.schema["properties"]["items"]["items"]["properties"]["space"]["enum"] == [
+    assert "2026-12-10" in classify_call.system  # today
+    assert "08:30" in segment_call.user  # the Capture's time
+    assert "translat" in segment_call.system.lower()  # it tells the model not to translate
+    assert classify_call.schema["properties"]["items"]["items"]["properties"]["space"]["enum"] == [
         "kitchen-renovation", "health", "unsure"]
 
 
@@ -64,7 +76,7 @@ def test_filing_prompt_keeps_a_whole_plan_together_and_resolves_dates():
 
 
 def test_proposals_are_created_from_the_models_output(h):
-    h.llm.filing_results = [FILING]
+    h.llm.filing_results = [SEGMENTS, FILING]
     h.hand_off_text("c1", "White tiles")
     h.worker.run_once()
     r = h.client.get("/api/review")
@@ -92,7 +104,7 @@ def test_proposals_are_created_from_the_models_output(h):
 
 
 def test_unsure_is_kept(h):
-    h.llm.filing_results = [FILING]
+    h.llm.filing_results = [SEGMENTS, FILING]
     h.hand_off_text("c1")
     h.worker.run_once()
     props = h.client.get("/api/review").json()["captures"][0]["proposals"]
@@ -105,7 +117,7 @@ def test_language_is_kept_as_given(h):
         "items": [{"kind": "memory", "type": "fact", "text": "Die Fliesen sind weiß.", "space": "kitchen-renovation",
                    "people": [], "things": [], "importance": 2}],
     }
-    h.llm.filing_results = [german]
+    h.llm.filing_results = [{"segments": [{"text": "Die Fliesen sind weiß", "language": "de"}]}, german]
     h.hand_off_text("c1", "Die Fliesen sind weiß")
     h.worker.run_once()
     [p] = h.client.get("/api/review").json()["captures"][0]["proposals"]
@@ -115,7 +127,7 @@ def test_language_is_kept_as_given(h):
 
 
 def test_events_and_processed_at_are_recorded(h):
-    h.llm.filing_results = [FILING]
+    h.llm.filing_results = [SEGMENTS, FILING]
     h.hand_off_text("c1", captured_at="2026-12-10T08:30:00+01:00")
     h.clock.advance(minutes=5)
     h.worker.run_once()

@@ -31,11 +31,14 @@ def test_the_transcript_reaches_filing(h):
 
 def test_detected_language_is_stored_and_used_for_proposals(h):
     h.stt.results = [Transcript("Ich muss den Fliesenleger anrufen", "de")]
-    h.llm.filing_results = [{
-        "language": "en",  # Whisper's detection wins over the model's guess
-        "items": [{"kind": "todo", "type": None, "text": "Fliesenleger anrufen", "space": "kitchen-renovation",
-                   "people": [], "things": [], "importance": 2}],
-    }]
+    h.llm.filing_results = [
+        {"segments": [{"text": "Ich muss den Fliesenleger anrufen", "language": "de"}]},
+        {
+            "language": "en",  # Whisper's detection wins over the model's guess
+            "items": [{"kind": "todo", "type": None, "text": "Fliesenleger anrufen", "space": "kitchen-renovation",
+                       "people": [], "things": [], "importance": 2}],
+        },
+    ]
     h.hand_off_voice("v1", AUDIO)
     h.worker.run_once()
     meta = h.store.get_capture("v1")
@@ -59,20 +62,27 @@ def test_review_page_shows_the_transcript_for_voice(h):
 
 def test_a_mixed_capture_keeps_each_items_own_language(h):
     h.stt.results = [Transcript("Ich muss zum Arzt. We decided the tiles will be white.", "de")]
-    h.llm.filing_results = [{
-        "language": "de",
-        "items": [
-            {"kind": "todo", "type": None, "text": "Zum Arzt gehen", "space": "health", "people": [], "things": [],
-             "importance": 2, "language": "de"},
-            {"kind": "memory", "type": "decision", "text": "The tiles will be white.", "space": "kitchen-renovation",
-             "people": [], "things": [], "importance": 2, "language": "en"},
-        ],
-    }]
+    h.llm.filing_results = [
+        {"segments": [
+            {"text": "Ich muss zum Arzt.", "language": "de"},
+            {"text": "We decided the tiles will be white.", "language": "en"},
+        ]},
+        {
+            "language": "de",
+            "items": [
+                {"kind": "todo", "type": None, "text": "Zum Arzt gehen", "space": "health", "people": [], "things": [],
+                 "importance": 2, "language": "de"},
+                {"kind": "memory", "type": "decision", "text": "The tiles will be white.", "space": "kitchen-renovation",
+                 "people": [], "things": [], "importance": 2, "language": "en"},
+            ],
+        },
+    ]
     h.hand_off_voice("v1", AUDIO)
     h.worker.run_once()
     props = h.client.get("/api/review").json()["captures"][0]["proposals"]
     assert [p["language"] for p in props] == ["de", "en"]
-    schema_item = h.llm.file_calls[0].schema["properties"]["items"]["items"]
+    segment_call, classify_call = h.llm.file_calls[:2]
+    schema_item = classify_call.schema["properties"]["items"]["items"]
     assert "language" in schema_item["required"]
-    system = h.llm.file_calls[0].system
+    system = segment_call.system
     assert "Never translate" in system and "mix German and English" in system

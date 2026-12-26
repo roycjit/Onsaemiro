@@ -8,7 +8,7 @@ import math
 import pytest
 import yaml
 
-from .test_processing import FILING
+from .test_processing import FILING, SEGMENTS
 
 
 # --- Worker waits for the model server -------------------------------------------------
@@ -156,7 +156,7 @@ def test_move_memory_updates_files_and_indexes(fh):
 
 
 def test_edit_an_approved_memory_from_a_capture(fh):
-    fh.llm.filing_results = [FILING]
+    fh.llm.filing_results = [SEGMENTS, FILING]
     fh.hand_off_text("c1", "White tiles, order them, pottery")
     fh.worker.run_once()
     [capture] = fh.client.get("/api/review").json()["captures"]
@@ -188,7 +188,7 @@ def test_delete_memory_removes_it_and_logs(h):
 
 
 def test_obsidian_index_is_not_listed_as_a_memory_and_links_todos(fh):
-    fh.llm.filing_results = [FILING]
+    fh.llm.filing_results = [SEGMENTS, FILING]
     fh.hand_off_text("c1", "White tiles, order them, pottery")
     fh.worker.run_once()
     [capture] = fh.client.get("/api/review").json()["captures"]

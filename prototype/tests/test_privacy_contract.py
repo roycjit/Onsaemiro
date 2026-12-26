@@ -39,11 +39,14 @@ def test_local_processing_and_core_flow_do_not_touch_cloud_or_network(fh, monkey
     monkeypatch.setattr(httpx, "get", fail)
     monkeypatch.setattr(httpx, "Client", fail)
 
-    fh.llm.filing_results = [{
-        "language": "en",
-        "items": [{"kind": "todo", "type": None, "text": "Order tiles", "space": "kitchen-renovation",
-                   "people": [], "things": [], "importance": 2, "language": "en"}],
-    }]
+    fh.llm.filing_results = [
+        {"segments": [{"text": "Order tiles", "language": "en"}]},
+        {
+            "language": "en",
+            "items": [{"kind": "todo", "type": None, "text": "Order tiles", "space": "kitchen-renovation",
+                       "people": [], "things": [], "importance": 2, "language": "en"}],
+        },
+    ]
     fh.llm.answer_results = [{"answer": "Order tiles.", "language": "en", "memory_ids": []}]
     assert fh.hand_off_text("c1", "Order tiles").status_code == 200
     assert fh.worker.run_once() == "c1"
@@ -70,11 +73,14 @@ def test_cloud_calls_only_after_explicit_feature_and_confirmation(fh, monkeypatc
     fh.services.cloud_llm = cloud
     fh.config.cloud_api_url = "https://cloud.example/v1"
     fh.config.cloud_model = "cloud-test"
-    fh.llm.filing_results = [{
-        "language": "en",
-        "items": [{"kind": "todo", "type": None, "text": "Do it", "space": "health",
-                   "people": [], "things": [], "importance": 2, "language": "en"}],
-    }]
+    fh.llm.filing_results = [
+        {"segments": [{"text": "Do it", "language": "en"}]},
+        {
+            "language": "en",
+            "items": [{"kind": "todo", "type": None, "text": "Do it", "space": "health",
+                       "people": [], "things": [], "importance": 2, "language": "en"}],
+        },
+    ]
     fh.hand_off_text("c1", "Do it")
     fh.worker.run_once()
     # No confirm => refused, no cloud call.

@@ -42,13 +42,15 @@ class AnswerCall:
 
 class FakeLanguageModel(LanguageModel):
     """Filing results are taken from `filing_results` in order; when it is empty,
-    `default_filing` is returned. An Exception in the list is raised instead."""
+    `default_filing` is returned for classification and `default_segmentation`
+    for segmentation. An Exception in the list is raised instead."""
 
     def __init__(self):
         self.loaded = True
         self.server_up = True
         self.filing_results: list = []
         self.default_filing: dict = {"language": "en", "items": []}
+        self.default_segmentation: dict = {"segments": []}
         self.image_results: list = []
         self.default_image_filing: dict = {"language": "en", "items": [], "summary": None}
         self.answer_results: list = []
@@ -61,7 +63,12 @@ class FakeLanguageModel(LanguageModel):
 
     def file(self, system, user, schema):
         self.file_calls.append(FileCall(system, user, schema))
-        result = self.filing_results.pop(0) if self.filing_results else self.default_filing
+        if self.filing_results:
+            result = self.filing_results.pop(0)
+        elif "segments" in schema.get("properties", {}):
+            result = self.default_segmentation
+        else:
+            result = self.default_filing
         if isinstance(result, Exception):
             raise result
         return result
