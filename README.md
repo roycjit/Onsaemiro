@@ -69,10 +69,12 @@ cd prototype && sh scripts/bootstrap.sh
 From a fresh clone, walk the five-minute demo path. The demo seeds a small
 **synthetic** Library **offline** — no capture, model or network needed — so you
 can jump straight to Review and Ask. (The model pull is only used by the full
-live capture pipeline.)
+live capture pipeline.) If you already ran the fast path above, skip to step 3.
 
-1. Pull the default local model (for live capture and filing):
+1. Enter the prototype folder and pull the default local model (for live
+   capture and filing):
    ```sh
+   cd prototype
    ollama pull qwen3.5:9b
    ```
 2. Bootstrap the prototype (venv, dependencies, `onsaemiro.yaml`, voices, certs):
