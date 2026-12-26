@@ -69,7 +69,7 @@ cd prototype && sh scripts/bootstrap.sh
 From a fresh clone, walk the five-minute demo path. The demo seeds a small
 **synthetic** Library **offline** — no capture, model or network needed — so you
 can jump straight to Review and Ask. (The model pull is only used by the full
-live capture pipeline.) If you already ran the fast path above, skip to step 3.
+live capture pipeline.) If you already ran the fast path above, skip to step 4.
 
 1. Enter the prototype folder and pull the default local model (for live
    capture and filing):
@@ -81,8 +81,9 @@ live capture pipeline.) If you already ran the fast path above, skip to step 3.
    ```sh
    sh scripts/bootstrap.sh
    ```
-3. Seed the synthetic demo Library (refuses to seed a non-empty Library unless
-   `--force`):
+3. Optional: seed the synthetic demo Library. Bootstrap already does this by
+   default, so you only need this if you ran with `SKIP_DEMO=1` or want to
+   re-seed with `--force` (it refuses to seed a non-empty Library otherwise):
    ```sh
    .venv/bin/python -m onsaemiro.demo ~/Documents/Onsaemiro\ Library
    ```
@@ -118,6 +119,9 @@ start while the token is still `change-me`.
 .venv/bin/python -m onsaemiro onsaemiro.yaml          # Base on https://127.0.0.1:8765
 .venv/bin/python -m pytest -q                         # fast tests, fakes only
 ```
+
+To populate the Library with the synthetic demo data, run
+`.venv/bin/python -m onsaemiro.demo ~/Documents/Onsaemiro\ Library`.
 
 HTTPS (needed for the phone app's microphone and offline mode):
 

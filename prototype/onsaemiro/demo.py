@@ -110,7 +110,10 @@ def main(argv: list[str] | None = None) -> int:
     summary = seed_demo(store, clock)
     report = library_format.validate_library(target)
     print(json.dumps({"seeded": summary, "valid": report["ok"]}, ensure_ascii=False))
-    return 0 if report["ok"] else 1
+    if not report["ok"]:
+        print(json.dumps({"errors": report["errors"]}, ensure_ascii=False), file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":  # pragma: no cover
