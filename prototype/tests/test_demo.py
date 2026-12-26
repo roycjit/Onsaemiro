@@ -45,3 +45,16 @@ def test_demo_cli_creates_only_demo_spaces(tmp_path):
     store = FileLibraryStore(tmp_path / "lib")
     assert {s.id for s in store.load_spaces()} == {
         "kitchen-renovation", "health", "learning"}
+    assert not (tmp_path / "lib" / "Spaces" / "example-project").exists()
+
+def test_demo_cli_keeps_existing_spaces(tmp_path):
+    target = tmp_path / "lib"
+    target.mkdir()
+    (target / "spaces.md").write_text(
+        "# Spaces\n\n## Garden\n- kind: Area\n- in: plants\n- out: work\n",
+        encoding="utf-8",
+    )
+    assert main([str(target)]) == 0
+    store = FileLibraryStore(target)
+    assert {s.id for s in store.load_spaces()} == {
+        "garden", "kitchen-renovation", "health", "learning"}
