@@ -95,12 +95,17 @@ def main(argv: list[str] | None = None) -> int:
     target = Path(args.library_dir)
     store = FileLibraryStore(target, clock=clock)
     store.ensure_layout()
-    if not args.force and _has_content(store):
+    has_content = _has_content(store)
+    if not args.force and has_content:
         print(
             f"refusing to seed non-empty Library {target}; pass --force to override",
             file=sys.stderr,
         )
         return 2
+    if not has_content:
+        # ensure_layout() fills a fresh spaces.md with the Example Project template;
+        # replace it so the seeded Library holds only the demo Spaces.
+        store.spaces_file.write_text("# Spaces\n", encoding="utf-8")
     summary = seed_demo(store, clock)
     report = library_format.validate_library(target)
     print(json.dumps({"seeded": summary, "valid": report["ok"]}, ensure_ascii=False))

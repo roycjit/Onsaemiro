@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 from onsaemiro import library_format
-from onsaemiro.demo import seed_demo
+from onsaemiro.demo import main, seed_demo
+from onsaemiro.store import FileLibraryStore
 
 def test_demo_seeds_spaces_memories_and_todos(h):
     summary = seed_demo(h.store, h.clock)
@@ -28,8 +29,6 @@ def test_demo_does_not_duplicate_spaces(h):
     seed_demo(h.store, h.clock)  # ensure_space is idempotent
     assert len(h.store.load_spaces()) == 3
 
-from onsaemiro.demo import main
-
 def test_demo_cli_seeds_an_empty_dir(tmp_path):
     code = main([str(tmp_path / "lib")])
     assert code == 0
@@ -40,3 +39,9 @@ def test_demo_cli_refuses_non_empty(tmp_path):
     assert main([str(target)]) == 0
     assert main([str(target)]) == 2  # already populated, no --force
     assert main([str(target), "--force"]) == 0  # explicit override
+
+def test_demo_cli_creates_only_demo_spaces(tmp_path):
+    assert main([str(tmp_path / "lib")]) == 0
+    store = FileLibraryStore(tmp_path / "lib")
+    assert {s.id for s in store.load_spaces()} == {
+        "kitchen-renovation", "health", "learning"}
