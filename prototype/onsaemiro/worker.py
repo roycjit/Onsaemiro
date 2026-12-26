@@ -149,6 +149,16 @@ class Worker:
             self._failed_attempt(meta.id, f"unexpected error: {e}")
         return meta.id
 
+    def run_batch(self, limit: int) -> int:
+        """Process up to `limit` due, waiting Captures. Returns how many ran."""
+        processed = 0
+        while processed < limit:
+            ran = self.run_once()
+            if ran is None:
+                break
+            processed += 1
+        return processed
+
     def _failed_attempt(self, capture_id: str, reason: str) -> None:
         now = self.clock.now()
         meta = self.store.get_capture(capture_id)
