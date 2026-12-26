@@ -7,8 +7,17 @@ the normal store API so the result stays a valid Library.
 
 from __future__ import annotations
 
+import argparse
+import datetime as dt
+import json
+import sys
+from pathlib import Path
+
+from . import library_format
+from .clock import SystemClock
 from .models import Memory
-from .store import LibraryStore
+from .spaces import UNSURE
+from .store import FileLibraryStore, LibraryStore
 
 DEMO_SPACES = [
     {"id": "kitchen-renovation", "name": "Kitchen Renovation", "kind": "Project",
@@ -64,3 +73,39 @@ def seed_demo(store: LibraryStore, clock) -> dict:
         "memories": len(DEMO_MEMORIES),
         "todos": len(DEMO_TODOS),
     }
+
+
+def _has_content(store: LibraryStore) -> bool:
+    """True if the Library already has Captures or any filed Memories."""
+    if store.list_captures():
+        return True
+    return any(store.list_memories(s.id) for s in [*store.load_spaces(), UNSURE])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m onsaemiro.demo",
+        description="Seed a synthetic demo Library to explore Onsaemiro immediately",
+    )
+    parser.add_argument("library_dir", help="Library folder to create or populate")
+    parser.add_argument("--force", action="store_true", help="seed even if the Library is not empty")
+    args = parser.parse_args(argv)
+
+    clock = SystemClock(dt.datetime.now().astimezone().tzinfo)
+    target = Path(args.library_dir)
+    store = FileLibraryStore(target, clock=clock)
+    store.ensure_layout()
+    if not args.force and _has_content(store):
+        print(
+            f"refusing to seed non-empty Library {target}; pass --force to override",
+            file=sys.stderr,
+        )
+        return 2
+    summary = seed_demo(store, clock)
+    report = library_format.validate_library(target)
+    print(json.dumps({"seeded": summary, "valid": report["ok"]}, ensure_ascii=False))
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())

@@ -27,3 +27,16 @@ def test_demo_does_not_duplicate_spaces(h):
     seed_demo(h.store, h.clock)
     seed_demo(h.store, h.clock)  # ensure_space is idempotent
     assert len(h.store.load_spaces()) == 3
+
+from onsaemiro.demo import main
+
+def test_demo_cli_seeds_an_empty_dir(tmp_path):
+    code = main([str(tmp_path / "lib")])
+    assert code == 0
+    assert (tmp_path / "lib" / "library.json").is_file()
+
+def test_demo_cli_refuses_non_empty(tmp_path):
+    target = tmp_path / "lib"
+    assert main([str(target)]) == 0
+    assert main([str(target)]) == 2  # already populated, no --force
+    assert main([str(target), "--force"]) == 0  # explicit override
