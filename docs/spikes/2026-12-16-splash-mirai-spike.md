@@ -1,14 +1,14 @@
-# Spike: Splash and Mirai as Companion engines
+# Spike: Splash and Mirai as Onsaemiro engines
 
-> Status: planned, not started. Run only after Companion is green on oMLX.
+> Status: planned, not started. Run only after Onsaemiro is green on oMLX.
 > Date: 16 December 2026.
 
 ## Question
 
-Can Companion move from oMLX to Splash or Mirai without losing filing quality
+Can Onsaemiro move from oMLX to Splash or Mirai without losing filing quality
 or Ask latency, and with less memory/energy use on the 36 GB M3 Pro?
 
-The decision is evidence from Companion's own tasks, not vendor benchmarks:
+The decision is evidence from Onsaemiro's own tasks, not vendor benchmarks:
 one filing prompt, one German Ask, one English Ask, measured on the same Mac.
 A candidate only replaces oMLX if it returns the same JSON schema, files
 correctly, answers from Memories, and does not keep a large model resident
@@ -16,7 +16,7 @@ when idle.
 
 ## What stays fixed
 
-- Companion's API, Library layout, prompts, and slow tests do not change.
+- Onsaemiro's API, Library layout, prompts, and slow tests do not change.
 - All calls stay on loopback; no cloud.
 - One model server at a time: oMLX on `8080`, Splash on `8000`, Mirai on `8001`.
 - Stop the candidate and confirm memory is released after each run.
@@ -34,7 +34,7 @@ Candidates, from most memory-frugal to highest quality:
 | `Qwen3.6-35B-A3B` GGUF | MoE; high throughput | Larger resident memory; overkill for filing |
 
 Recommended first try: **Inkling-2-Mini-4bit**. It is the only Splash model that
-has a chance of fitting Companion's always-available role on a 36 GB Mac
+has a chance of fitting Onsaemiro's always-available role on a 36 GB Mac
 without displacing everything else. If its filing quality is poor, try
 Qwen3.8-27B-4bit as the quality reference.
 
@@ -56,15 +56,15 @@ splash serve \
 Measure:
 
 1. `curl http://127.0.0.1:8000/v1/models` and one chat completion.
-2. Run Companion's filing schema against the three slow-test captures (English,
-   German, mixed) with `COMPANION_LLM_API=openai`,
-   `COMPANION_API_URL=http://127.0.0.1:8000/v1`, and the Splash model id.
+2. Run Onsaemiro's filing schema against the three slow-test captures (English,
+   German, mixed) with `ONSAEMIRO_LLM_API=openai`,
+   `ONSAEMIRO_API_URL=http://127.0.0.1:8000/v1`, and the Splash model id.
 3. Run the reusable-prefix Ask test in English and German.
 4. Record: resident memory after load and after `--idle-release`; first-token
    time cold and warm; filing time; answer quality; fan/power notes.
 5. Confirm `/v1/models` and JSON-schema `response_format` work.
 
-Decide: best Splash model for Companion, or "none yet".
+Decide: best Splash model for Onsaemiro, or "none yet".
 
 ## Mirai spike
 
@@ -87,7 +87,7 @@ Measure:
    a stop/start wrapper as the fallback.
 5. Compare all numbers against oMLX `Qwen3.5-9B-4bit`.
 
-Decide: can Mirai replace oMLX for Companion, or is it only a coding-agent
+Decide: can Mirai replace oMLX for Onsaemiro, or is it only a coding-agent
 engine? Record the result in `docs/spikes/`.
 
 ## Baseline (oMLX)
@@ -103,7 +103,7 @@ Record these before the spikes:
 
 A replacement engine must:
 
-- return valid Companion filing JSON without manual repair;
+- return valid Onsaemiro filing JSON without manual repair;
 - pass the English/German/mixed filing captures;
 - answer the same Ask questions from Memories in the question's language;
 - stay within the prototype's timing targets (about 45 s filing, about 10 s

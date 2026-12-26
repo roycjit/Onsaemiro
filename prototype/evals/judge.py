@@ -45,7 +45,7 @@ class JudgeError(Exception):
     """The judge model failed or returned an unusable rubric result."""
 
 
-SYSTEM = """You are a strict, impartial evaluator for a personal memory assistant called Companion.
+SYSTEM = """You are a strict, impartial evaluator for a personal memory assistant called Onsaemiro.
 You receive one task, its human-authored golden rubric, and one candidate output. You do not know which model produced the candidate.
 Judge ONLY what the candidate actually wrote against the rubric. Do not use outside knowledge where the task forbids it.
 Never reward keyword stuffing, repeated words, contradictions, invented facts, or answers that ignore the provided Memories.

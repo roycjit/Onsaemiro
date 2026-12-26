@@ -22,7 +22,7 @@ After generating:
 ## Copy-paste prompt
 
 ```text
-You are a senior evaluation-data author for Companion, a private personal
+You are a senior evaluation-data author for Onsaemiro, a private personal
 memory assistant. Your job is to write NEW synthetic golden evaluation cases
 for one suite at a time.
 
@@ -95,7 +95,7 @@ SCHEMAS
         "things_any": [["demo", "prototype"]], // optional
         "must_include_any": [               // AND of OR-groups; each item must hit every group
           ["local model", "local ai"],
-          ["companion"]
+          ["onsaemiro"]
         ]
       }
     ]

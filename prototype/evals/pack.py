@@ -73,7 +73,7 @@ class PackManifest(BaseModel):
     license: str = Field(min_length=1)
     created_at: str | None = None
     provenance: Provenance = "synthetic"
-    min_companion_version: str | None = None
+    min_onsaemiro_version: str | None = None
     files: PackFiles
     counts: dict[str, int] = Field(default_factory=dict)
     curators: list[Any] = Field(default_factory=list)

@@ -8,13 +8,13 @@ import zipfile
 
 import pytest
 
-from companion import library_format
-from companion.store import FileLibraryStore
+from onsaemiro import library_format
+from onsaemiro.store import FileLibraryStore
 
 
 def test_library_marker_created_on_first_start_and_api_reports_v1(fh):
     marker = json.loads((fh.library_dir / "library.json").read_text())
-    assert marker["format"] == "companion-library"
+    assert marker["format"] == "onsaemiro-library"
     assert marker["schema_version"] == "1.0"
     assert marker["created_at"] and marker["app_version"]
     r = fh.client.get("/api/library/format")
@@ -114,7 +114,7 @@ def test_validate_refuses_newer_major_schema(tmp_path):
     root = tmp_path / "lib"
     root.mkdir()
     (root / "library.json").write_text(json.dumps({
-        "format": "companion-library", "schema_version": "2.0",
+        "format": "onsaemiro-library", "schema_version": "2.0",
     }))
     with pytest.raises(library_format.LibraryFormatError, match="newer"):
         library_format.load_marker(root)

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Multi-modal Capture: several photos + voice + text in one Capture."""
 
-from companion.adapters import Transcript
+from onsaemiro.adapters import Transcript
 
 IMAGE_A = b"\xff\xd8\xff\xe0fake-jpeg-a"
 IMAGE_B = b"\x89PNG\r\n\x1a\nfake-png-b"

@@ -11,11 +11,11 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
-from companion.adapters.fakes import FakeLanguageModel, FakeSpeechToText, FakeTextToSpeech
-from companion.app import create_app
-from companion.clock import FakeClock
-from companion.config import Config
-from companion.store import FileLibraryStore, InMemoryLibraryStore
+from onsaemiro.adapters.fakes import FakeLanguageModel, FakeSpeechToText, FakeTextToSpeech
+from onsaemiro.app import create_app
+from onsaemiro.clock import FakeClock
+from onsaemiro.config import Config
+from onsaemiro.store import FileLibraryStore, InMemoryLibraryStore
 
 TOKEN = "test-token"
 TZ = ZoneInfo("Europe/Berlin")
@@ -76,7 +76,7 @@ class Harness:
             clock=self.clock,
             background=False,
         )
-        self.client = TestClient(self.app, headers={"X-Companion-Token": TOKEN})
+        self.client = TestClient(self.app, headers={"X-Onsaemiro-Token": TOKEN})
         self.anon = TestClient(self.app)
 
     @property

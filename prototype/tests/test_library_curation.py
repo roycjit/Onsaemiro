@@ -274,7 +274,7 @@ def test_activity_lists_newest_events_first_and_honours_limit(h):
 ])
 def test_new_api_calls_need_the_token(h, method, path):
     assert getattr(h.anon, method)(path).status_code == 401
-    wrong = getattr(h.anon, method)(path, headers={"X-Companion-Token": "nope"})
+    wrong = getattr(h.anon, method)(path, headers={"X-Onsaemiro-Token": "nope"})
     assert wrong.status_code == 401
 
 
@@ -296,7 +296,7 @@ def test_new_mac_pages_are_served_and_linked(h):
 
 
 def test_connectivity_lists_provisions_with_default_and_tailscale_url(h, tmp_path, monkeypatch):
-    monkeypatch.setenv("COMPANION_APP_SUPPORT", str(tmp_path))
+    monkeypatch.setenv("ONSAEMIRO_APP_SUPPORT", str(tmp_path))
     r = h.client.get("/api/connectivity")
     assert r.status_code == 200
     data = r.json()
@@ -311,12 +311,12 @@ def test_connectivity_lists_provisions_with_default_and_tailscale_url(h, tmp_pat
         "routerEnabled": True, "tailscaleEnabled": True, "defaultRoute": "router-wireguard",
     }))
     (tmp_path / "tunnel-status.json").write_text(json.dumps({
-        "state": "running", "url": "https://companion-base.example.ts.net/app/",
+        "state": "running", "url": "https://onsaemiro-base.example.ts.net/app/",
     }))
     data = h.client.get("/api/connectivity").json()
     assert data["default"] == "router-wireguard"
     assert data["provisions"][1]["enabled"] is True
-    assert data["provisions"][1]["url"] == "https://companion-base.example.ts.net/app/"
+    assert data["provisions"][1]["url"] == "https://onsaemiro-base.example.ts.net/app/"
     # When the router provision is disabled, tailscale becomes the default.
     (tmp_path / "connections.json").write_text(json.dumps({
         "routerEnabled": False, "tailscaleEnabled": True, "defaultRoute": "router-wireguard",

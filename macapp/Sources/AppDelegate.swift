@@ -7,21 +7,21 @@ import Carbon
 import AVFoundation
 
 private extension NSToolbarItem.Identifier {
-    static let companionSidebar = NSToolbarItem.Identifier("companion.sidebar")
-    static let companionPhone = NSToolbarItem.Identifier("companion.phone")
-    static let companionStatus = NSToolbarItem.Identifier("companion.status")
-    static let companionOutbox = NSToolbarItem.Identifier("companion.outbox")
-    static let companionSettings = NSToolbarItem.Identifier("companion.settings")
-    static let companionObsidian = NSToolbarItem.Identifier("companion.obsidian")
-    static let companionLibrary = NSToolbarItem.Identifier("companion.library")
-    static let companionReload = NSToolbarItem.Identifier("companion.reload")
+    static let onsaemiroSidebar = NSToolbarItem.Identifier("onsaemiro.sidebar")
+    static let onsaemiroPhone = NSToolbarItem.Identifier("onsaemiro.phone")
+    static let onsaemiroStatus = NSToolbarItem.Identifier("onsaemiro.status")
+    static let onsaemiroOutbox = NSToolbarItem.Identifier("onsaemiro.outbox")
+    static let onsaemiroSettings = NSToolbarItem.Identifier("onsaemiro.settings")
+    static let onsaemiroObsidian = NSToolbarItem.Identifier("onsaemiro.obsidian")
+    static let onsaemiroLibrary = NSToolbarItem.Identifier("onsaemiro.library")
+    static let onsaemiroReload = NSToolbarItem.Identifier("onsaemiro.reload")
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, NSToolbarDelegate {
     private var window: NSWindow!
     private var webView: WKWebView!
-    private var config: CompanionConfig!
-    private var http: CompanionHTTP!
+    private var config: OnsaemiroConfig!
+    private var http: OnsaemiroHTTP!
     private var sidebarView: NSVisualEffectView!
     private var sidebarStack: NSStackView!
     private var sidebarWidthConstraint: NSLayoutConstraint!
@@ -78,15 +78,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private var modelWarming = false
     private var lastWarmAttempt: Date?
 
-    private let logPath = NSHomeDirectory() + "/Library/Logs/Companion.log"
+    private let logPath = NSHomeDirectory() + "/Library/Logs/Onsaemiro.log"
 
     // --- Lifecycle -----------------------------------------------------------------
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        config = CompanionConfig.load(prototypeDir: CompanionPaths.prototypeDir)
-        http = CompanionHTTP(config: config)
+        config = OnsaemiroConfig.load(prototypeDir: OnsaemiroPaths.prototypeDir)
+        http = OnsaemiroHTTP(config: config)
         tunnel = TunnelManager()
-        sidebarExpanded = UserDefaults.standard.bool(forKey: "CompanionSidebarExpanded")
+        sidebarExpanded = UserDefaults.standard.bool(forKey: "OnsaemiroSidebarExpanded")
         log("launch: base=\(config.baseURL) model=\(config.model) api=\(config.apiURL)")
         buildMenu()
         buildWindow()
@@ -135,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
-        let appMenu = NSMenu(title: "Companion")
+        let appMenu = NSMenu(title: "Onsaemiro")
         appItem.submenu = appMenu
         let goToItem = NSMenuItem(title: "Go to Page…", action: #selector(showQuickSwitcher), keyEquivalent: "k")
         goToItem.target = self
@@ -161,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         reloadItem.target = self
         appMenu.addItem(reloadItem)
         appMenu.addItem(.separator())
-        appMenu.addItem(NSMenuItem(title: "Quit Companion", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appMenu.addItem(NSMenuItem(title: "Quit Onsaemiro", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 
         let editItem = NSMenuItem()
         mainMenu.addItem(editItem)
@@ -198,14 +198,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1120, height: 720),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "Companion"
+        window.title = "Onsaemiro"
         window.minSize = NSSize(width: 800, height: 520)
         window.center()
-        window.setFrameAutosaveName("CompanionMacMainWindow")
+        window.setFrameAutosaveName("OnsaemiroMacMainWindow")
         window.isReleasedWhenClosed = false
         window.toolbarStyle = .unified
 
-        let toolbar = NSToolbar(identifier: "CompanionToolbar")
+        let toolbar = NSToolbar(identifier: "OnsaemiroToolbar")
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
         toolbar.allowsUserCustomization = false
@@ -216,7 +216,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let cfg = WKWebViewConfiguration()
         let controller = WKUserContentController()
         if !config.token.isEmpty {
-            let source = "try{localStorage.setItem('companionToken', \(jsonStringLiteral(config.token)));}catch(e){}"
+            let source = "try{localStorage.setItem('onsaemiroToken', \(jsonStringLiteral(config.token)));}catch(e){}"
             controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         controller.addUserScript(WKUserScript(source: "document.documentElement.classList.add('app-shell');",
@@ -327,40 +327,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.companionSidebar, .flexibleSpace, .companionPhone, .companionStatus, .companionOutbox,
-         .companionSettings, .companionObsidian, .companionLibrary, .companionReload]
+        [.onsaemiroSidebar, .flexibleSpace, .onsaemiroPhone, .onsaemiroStatus, .onsaemiroOutbox,
+         .onsaemiroSettings, .onsaemiroObsidian, .onsaemiroLibrary, .onsaemiroReload]
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.companionSidebar, .flexibleSpace, .companionPhone, .companionStatus, .companionOutbox,
-         .companionSettings, .companionObsidian, .companionLibrary, .companionReload]
+        [.onsaemiroSidebar, .flexibleSpace, .onsaemiroPhone, .onsaemiroStatus, .onsaemiroOutbox,
+         .onsaemiroSettings, .onsaemiroObsidian, .onsaemiroLibrary, .onsaemiroReload]
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
                  willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         switch itemIdentifier {
-        case .companionSidebar:
+        case .onsaemiroSidebar:
             return toolbarIconItem(itemIdentifier, label: "Sidebar", symbol: "sidebar.left",
                                    tooltip: "Toggle sidebar (⌘\\)", action: #selector(toggleSidebarAction))
-        case .companionPhone:
+        case .onsaemiroPhone:
             return toolbarIconItem(itemIdentifier, label: "Connect iPhone", symbol: "iphone",
                                    tooltip: "Connect iPhone", action: #selector(openConnectPhoneAction))
-        case .companionOutbox:
+        case .onsaemiroOutbox:
             return toolbarIconItem(itemIdentifier, label: "Outbox", symbol: "tray.and.arrow.up",
                                    tooltip: "Phone Outbox", action: #selector(openEmbeddedOutboxAction))
-        case .companionSettings:
+        case .onsaemiroSettings:
             return toolbarIconItem(itemIdentifier, label: "Settings", symbol: "gearshape",
                                    tooltip: "Settings", action: #selector(openEmbeddedSettingsAction))
-        case .companionObsidian:
+        case .onsaemiroObsidian:
             return toolbarIconItem(itemIdentifier, label: "Obsidian", symbol: "book.closed",
                                    tooltip: "Open Library in Obsidian", action: #selector(openObsidianAction))
-        case .companionLibrary:
+        case .onsaemiroLibrary:
             return toolbarIconItem(itemIdentifier, label: "Library", symbol: "folder",
                                    tooltip: "Open Library Folder", action: #selector(openLibraryFolderAction))
-        case .companionReload:
+        case .onsaemiroReload:
             return toolbarIconItem(itemIdentifier, label: "Reload", symbol: "arrow.clockwise",
                                    tooltip: "Reload", action: #selector(reloadAction))
-        case .companionStatus:
+        case .onsaemiroStatus:
             let item = NSToolbarItem(itemIdentifier: itemIdentifier)
             item.label = "Status"
             item.paletteLabel = "Status"
@@ -496,11 +496,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 self.setStatus("Starting Base…", color: NSColor.systemOrange)
             }
             // No -k: never kill a Base that is already running or starting.
-            let label = "gui/\(getuid())/com.companion.base"
+            let label = "gui/\(getuid())/com.onsaemiro.base"
             let kick = await runProcessAsync("/bin/launchctl", ["kickstart", label], timeout: 45)
             log("kickstart: \(kick)")
             if case .failure = kick {
-                let plist = NSHomeDirectory() + "/Library/LaunchAgents/com.companion.base.plist"
+                let plist = NSHomeDirectory() + "/Library/LaunchAgents/com.onsaemiro.base.plist"
                 if FileManager.default.fileExists(atPath: plist) {
                     _ = await runProcessAsync("/bin/launchctl", ["bootstrap", "gui/\(getuid())", plist], timeout: 15)
                     _ = await runProcessAsync("/bin/launchctl", ["kickstart", label], timeout: 45)
@@ -670,7 +670,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     @objc private func toggleSidebarAction() {
         sidebarExpanded.toggle()
-        UserDefaults.standard.set(sidebarExpanded, forKey: "CompanionSidebarExpanded")
+        UserDefaults.standard.set(sidebarExpanded, forKey: "OnsaemiroSidebarExpanded")
         applySidebarAppearance()
     }
 
@@ -732,7 +732,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     @objc private func hexQuickCaptureAction() {
         if let process = hexCaptureProcess, process.isRunning {
-            window.title = "Companion — saving…"
+            window.title = "Onsaemiro — saving…"
             if let hex = hexExecutable() {
                 Task { _ = await runProcessAsync(hex, ["dictation", "stop"], timeout: 15) }
             }
@@ -761,7 +761,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         do {
             try process.run()
             hexCaptureProcess = process
-            window.title = "Companion — listening…"
+            window.title = "Onsaemiro — listening…"
             log("quick capture: Hex dictation started")
         } catch {
             log("quick capture start failed: \(error.localizedDescription)")
@@ -771,7 +771,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     private func quickCaptureFinished(exitCode: Int32, stdout: String, stderr: String) {
         hexCaptureProcess = nil
-        window.title = "Companion"
+        window.title = "Onsaemiro"
         guard exitCode == 0 else {
             log("quick capture ended: exit \(exitCode) \(stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
             return
@@ -903,7 +903,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             decisionHandler(.allow)
             return
         }
-        if url.scheme == "companion" {
+        if url.scheme == "onsaemiro" {
             let target = url.host ?? url.path
             if target == "obsidian" || target == "open-obsidian" {
                 openInObsidian()
@@ -957,7 +957,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
         let alert = NSAlert()
-        alert.messageText = "Companion"
+        alert.messageText = "Onsaemiro"
         alert.informativeText = message
         alert.addButton(withTitle: "OK")
         if let window = self.window, window.isVisible {
@@ -971,7 +971,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         let alert = NSAlert()
-        alert.messageText = "Companion"
+        alert.messageText = "Onsaemiro"
         alert.informativeText = message
         alert.addButton(withTitle: "OK")
         alert.addButton(withTitle: "Cancel")

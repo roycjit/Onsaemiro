@@ -3,7 +3,7 @@
 This directory holds the Stage B pipeline for closing the residual
 `Qwen3.5-9B-4bit` filing gap without changing the runtime model family.
 All training data is **synthetic only**, generated through OpenRouter with
-DeepSeek V4.1 Flash 1214; no Companion Library content and no golden/dev cases
+DeepSeek V4.1 Flash 1214; no Onsaemiro Library content and no golden/dev cases
 enter training.
 
 Design notes and Stage A results are kept outside the public repository; this
@@ -22,16 +22,16 @@ Outputs under `evals/training/filing/`:
 
 - `train.jsonl`, `valid.jsonl`, `test.jsonl` — MLX-LM chat format:
   `{"messages": [system, user, assistant]}` where the system/user text is
-  Companion's exact filing prompt and the assistant text is canonical
-  Companion `Filing` JSON.
+  Onsaemiro's exact filing prompt and the assistant text is canonical
+  Onsaemiro `Filing` JSON.
 - `summary.json` — generation/filter/split counts and slice coverage.
 
 The script:
 1. authors synthetic `FilingCase` labels with
    `evals/DATASET_GENERATION_PROMPT.md` (fixed starter Spaces);
-2. asks DeepSeek, using Companion's exact `FILING_SYSTEM` prompt, to produce
+2. asks DeepSeek, using Onsaemiro's exact `FILING_SYSTEM` prompt, to produce
    the `Filing` JSON for each capture;
-3. keeps only outputs that pass Companion's deterministic contract scorer
+3. keeps only outputs that pass Onsaemiro's deterministic contract scorer
    against the labels, then deduplicates and excludes any text overlapping
    the frozen golden or dev sets.
 
@@ -120,7 +120,7 @@ a small narrow set and drift the taxonomy rules; local Qwen3.5 MLX training
 is also slow (~13–15 s/iter) and GPU-hang prone. **Option 1 is closed as not
 the way; no adapter is used.** The winning local configuration is base
 Qwen3.5-9B-4bit + Stage A prompts + the narrow Stage A2 filing guardrails
-(`companion/filing_guard.py`: deterministic anaphora/duplicate merge,
+(`onsaemiro/filing_guard.py`: deterministic anaphora/duplicate merge,
 compound-To-do split, conditional mixed-language repair).
 
 ## 4. Evaluate the adapter
@@ -159,7 +159,7 @@ confirmation.
 `mlx_lm.fuse` produces a standalone merged model directory. Place/copy it
 under `~/.omlx/models/<name>` (oMLX scans `~/.omlx/models`), restart oMLX,
 confirm `/v1/models` lists it, and run one case through the eval CLI before
-wiring it into Companion. Keep the original
+wiring it into Onsaemiro. Keep the original
 `Qwen3.5-9B-4bit` model available as fallback.
 
 Do not commit adapter weights or fused model directories.

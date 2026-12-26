@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import base64
 
-from companion.adapters.ollama import OllamaModel
+from onsaemiro.adapters.ollama import OllamaModel
 
 
 class _Response:
@@ -13,7 +13,7 @@ class _Response:
 
 
 def test_ollama_file_image_sends_images_to_multimodal_models(monkeypatch):
-    import companion.adapters.ollama as ollama_mod
+    import onsaemiro.adapters.ollama as ollama_mod
 
     calls = []
 

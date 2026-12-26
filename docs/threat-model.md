@@ -1,6 +1,6 @@
 # Threat model
 
-Companion is a single-user local application. This document summarizes assets,
+Onsaemiro is a single-user local application. This document summarizes assets,
 trust boundaries, threats and mitigations; the security policy and reporting
 process are in [SECURITY.md](../SECURITY.md).
 
@@ -10,13 +10,13 @@ process are in [SECURITY.md](../SECURITY.md).
   To-dos, Briefs, review queue, events, cloud/graph settings and analyses.
 - Credentials: Base shared token, paired device tokens (stored hashed),
   optional cloud API key (stored locally in `Library/cloud-settings.json` with
-  mode 600 or `companion.yaml`), TLS private keys.
+  mode 600 or `onsaemiro.yaml`), TLS private keys.
 - Local model servers and optional cloud provider access.
 - The user's Mac/phone and local network.
 
 ## Trust boundaries
 
-1. **Client ↔ Base API**: authenticated with `X-Companion-Token` or a paired
+1. **Client ↔ Base API**: authenticated with `X-Onsaemiro-Token` or a paired
    device token; loopback/private LAN only; TLS for phone access.
 2. **Base ↔ local models**: configured Ollama/OpenAI-compatible endpoint on the
    machine or private network; no external call in the default setup.

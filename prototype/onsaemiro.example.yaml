@@ -1,0 +1,93 @@
+# Copy to onsaemiro.yaml and fill in. onsaemiro.yaml is git-ignored because it holds the token.
+
+# Where the Library folder lives. Open this folder in Obsidian. ~ expands to your home folder.
+library_dir: ~/Documents/Onsaemiro Library
+
+# Shared secret. Every API call except /api/health sends it in the X-Onsaemiro-Token header.
+# The service refuses to start while this is still the placeholder.
+# Make one with: python3 -c "import secrets; print(secrets.token_urlsafe(24))"
+token: change-me
+
+# localhost and the current home-network address ("auto" follows Wi-Fi changes). Nothing else.
+listen: [127.0.0.1, auto]
+port: 8765
+
+# Local model server. Ollama is the default; an OpenAI-compatible server
+# (llama.cpp, LM Studio, vLLM, oMLX) is supported by setting llm_api: openai
+# and api_url (see below).
+ollama_url: http://127.0.0.1:11434
+model: qwen3.5:9b
+num_ctx: 16000
+
+# Language model on an OpenAI-compatible server instead of local Ollama.
+# Set llm_api to "openai" and api_url to the server's base URL, e.g.
+# http://127.0.0.1:8080/v1 (no trailing slash needed).
+llm_api: ollama
+api_url:
+
+# faster-whisper model size: tiny, base, small, medium, large-v3-turbo
+whisper_model: large-v3-turbo
+whisper_languages: [en, de]
+
+# Piper voice files (.onnx, with their .onnx.json next to them). Download with:
+#   .venv/bin/python -m piper_tts.download_voices --download-dir voices en_US-lessac-medium de_DE-thorsten-medium
+piper_voice_en: voices/en_US-lessac-medium.onnx
+piper_voice_de: voices/de_DE-thorsten-medium.onnx
+
+# Optional: Kokoro for a more natural British English voice (kokoro-onnx).
+# Set both paths to enable it; leave both empty to keep Piper for everything.
+kokoro_model:
+kokoro_voices:
+kokoro_voice: bm_george
+
+# Day 1 of a 14-day validation run (optional). Leave empty unless you are running one.
+validation_start:
+
+# Short pause after an Ask or preload before Processing files again (seconds).
+ask_idle_seconds: 30
+
+# Calendar days for the report. Empty means this computer's own time zone.
+timezone: ""
+
+# Gaps before retry 1, 2 and 3 of a Capture whose Processing failed.
+retry_gaps_minutes: [1, 5, 15]
+
+# HTTPS for the phone app. Make the files with:
+#   .venv/bin/python scripts/make_certs.py <the Mac's address>
+# Then set: tls_cert: certs/base.pem and tls_key: certs/base-key.pem
+# Leave both empty for plain HTTP (localhost only).
+tls_cert:
+tls_key:
+
+# Optional OpenAI-compatible cloud model, used for:
+#   - cloud Ask, only when a Space has cloud_allowed enabled in Trust
+#   - explicit "Compare with cloud" on a Capture in Review
+#   - explicit "Restructure with cloud" on the Graph page
+# These YAML values are defaults; the Trust -> Cloud intelligence UI saves
+# runtime settings in Library/cloud-settings.json (chmod 600) and overrides
+# them without a restart. Local-only work never calls it. Keep keys out of git.
+#
+# Option 1 — LiteLLM proxy (recommended when you want one gateway for several providers):
+#   Run LiteLLM locally/privately with a DeepSeek route, e.g.
+#     model_list:
+#       - model_name: deepseek-chat
+#         litellm_params:
+#           model: deepseek/deepseek-chat
+#           api_key: os.environ/DEEPSEEK_API_KEY
+#   then set:
+#     cloud_api_url: http://127.0.0.1:4000/v1
+#     cloud_api_key: ""            # or the LiteLLM virtual/master key if enabled
+#     cloud_model: deepseek-chat
+#
+# Option 2 — direct DeepSeek OpenAI-compatible API:
+#     cloud_api_url: https://api.deepseek.com/v1
+#     cloud_api_key: sk-...        # your DeepSeek API key
+#     cloud_model: deepseek-chat
+# Note: DeepSeek chat models are text-only; for photo/mixed Capture comparisons,
+# route an image-capable model through LiteLLM (or use an image-capable provider).
+cloud_api_url: ""
+cloud_api_key: ""
+cloud_model: ""
+
+# Optional ICS calendar file for calendar-aware capture context (leave empty to disable).
+calendar_ics: ""

@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from companion import research
+from onsaemiro import research
 
 
 def test_research_returns_cited_items_and_accepts_only_selected(h, monkeypatch):

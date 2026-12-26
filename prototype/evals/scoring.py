@@ -14,8 +14,8 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from companion.ask import split_sentences
-from companion.models import Answer, Filing
+from onsaemiro.ask import split_sentences
+from onsaemiro.models import Answer, Filing
 
 from .schema import AskCase, AskScenario, FilingCase, PhotoCase
 

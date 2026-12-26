@@ -4,20 +4,20 @@ status: amended by ADR 0006
 
 # Open source the whole project under Apache-2.0, with no paid tier
 
-> **Amended 2026-12-24 by [ADR 0006](0006-companion-as-base-and-commercial-layer.md).**
-> Companion itself remains Apache-2.0, with no paid tier, telemetry, account,
+> **Amended 2026-12-24 by [ADR 0006](0006-onsaemiro-as-base-and-commercial-layer.md).**
+> Onsaemiro itself remains Apache-2.0, with no paid tier, telemetry, account,
 > or data resale. A separate commercial team/enterprise layer may be built on
-> top of Companion's open contracts; local features, export, cloud opt-in and
+> top of Onsaemiro's open contracts; local features, export, cloud opt-in and
 > the Library format are never gated. The "no paid tier" statements below apply
-> to Companion itself, not to a separate product.
+> to Onsaemiro itself, not to a separate product.
 
-Decided on 19 December 2026. Companion is published as an experimental alpha
+Decided on 19 December 2026. Onsaemiro is published as an experimental alpha
 before the 14-day validation finishes; the validation continues in public and
 its verdict decides the next phase, not whether the repository exists.
 
 ## Context
 
-Companion's core promise is privacy: Captures, Memories, Sources and Briefs stay
+Onsaemiro's core promise is privacy: Captures, Memories, Sources and Briefs stay
 in a plain-Markdown Library on my own devices, and nothing leaves them unless I
 explicitly allow it. That promise cannot be verified from testimonials or a
 privacy policy. People have to be able to read the code, run the model calls
@@ -63,7 +63,7 @@ measured local-model results — is the part that makes the project legible.
   merge responsibility later, they are listed there and in the repository
   metadata.
 - **Name and brand.** Apache-2.0 grants copyright and patent rights, not rights
-  to the Companion name or logo. Forks are welcome but should use a different
+  to the Onsaemiro name or logo. Forks are welcome but should use a different
   name and icon if they could be confused with official builds. Official
   packaged builds are signed by the maintainer.
 
@@ -73,7 +73,7 @@ measured local-model results — is the part that makes the project legible.
   patent language. With models, media codecs and cross-platform clients in the
   picture, the extra clarity is worth the extra page.
 - **AGPL-3.0** is the usual choice when the risk is a closed hosted clone of a
-  network service. Companion is local-first, has no service to protect and no
+  network service. Onsaemiro is local-first, has no service to protect and no
   monetisation to defend. Copyleft would raise friction for companies,
   integrations and packaged apps while buying nothing here.
 - **Source-available or open-core** would contradict the auditability argument

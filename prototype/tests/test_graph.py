@@ -6,8 +6,8 @@ from __future__ import annotations
 import datetime as dt
 import json
 
-from companion.adapters.fakes import FakeLanguageModel
-from companion.models import Memory
+from onsaemiro.adapters.fakes import FakeLanguageModel
+from onsaemiro.models import Memory
 
 
 def seed_graph(fh):
@@ -189,7 +189,7 @@ def test_graph_report_export_and_page_markers(fh):
     report = fh.client.get("/api/graph/report?space_id=all")
     assert report.status_code == 200
     data = report.json()
-    assert data["filename"] == "companion-graph-analysis-all.md"
+    assert data["filename"] == "onsaemiro-graph-analysis-all.md"
     md = data["markdown"]
     assert "# Knowledge graph cloud analysis (all)" in md
     assert "## Proposed Spaces" in md and "Kitchen" in md and "Kitchen tiles will be white." in md

@@ -20,7 +20,7 @@ FILES = {
 
 @pytest.mark.parametrize("path,media_type", FILES.items())
 def test_app_file_served_without_token(fh, path, media_type):
-    r = fh.client.get(path, headers={"X-Companion-Token": ""})
+    r = fh.client.get(path, headers={"X-Onsaemiro-Token": ""})
     assert r.status_code == 200
     assert r.headers["content-type"].startswith(media_type)
     assert r.content
@@ -34,7 +34,7 @@ def test_app_without_slash_redirects(fh):
 
 def test_manifest_makes_a_standalone_app(fh):
     m = json.loads(fh.client.get("/app/manifest.webmanifest").content)
-    assert m["name"] == "Companion"
+    assert m["name"] == "Onsaemiro"
     assert m["start_url"] == "/app/"
     assert m["scope"] == "/app/"
     assert m["display"] == "standalone"
@@ -85,7 +85,7 @@ def test_app_page_has_camera_and_gallery_photo_capture(fh):
 def test_spaces_example_parses():
     from pathlib import Path
 
-    from companion.spaces import parse_spaces
+    from onsaemiro.spaces import parse_spaces
 
     text = (Path(__file__).resolve().parents[1] / "spaces.example.md").read_text(encoding="utf-8")
     spaces = parse_spaces(text)
@@ -108,7 +108,7 @@ def test_phone_settings_copy_mentions_the_british_kokoro_base_voice(h):
     sw = h.anon.get("/app/sw.js").text
     assert "Kokoro" in html and "British" in html
     assert "Kokoro" in js
-    assert "companion-app-21" in sw
+    assert "onsaemiro-app-21" in sw
 
 
 def test_phone_settings_has_a_british_voice_picker_with_preview(h):
@@ -117,11 +117,11 @@ def test_phone_settings_has_a_british_voice_picker_with_preview(h):
     sw = h.anon.get("/app/sw.js").text
     for marker in ["voice-picker", "voice-options", "voice-msg"]:
         assert marker in html
-    assert "companionTtsVoice" in js
+    assert "onsaemiroTtsVoice" in js
     assert "/api/tts" in js
     assert "previewVoice" in js
     assert "body.voice = voice" in js
-    assert "companion-app-21" in sw
+    assert "onsaemiro-app-21" in sw
 
 
 def test_phone_tabs_stay_light_and_report_lives_in_settings(fh):

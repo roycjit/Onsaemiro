@@ -1,4 +1,4 @@
-module companion-tunnel
+module onsaemiro-tunnel
 
 go 1.27.5
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import httpx
 
-from companion.adapters.fakes import FakeLanguageModel
+from onsaemiro.adapters.fakes import FakeLanguageModel
 
 
 def test_protected_routes_require_token(fh):

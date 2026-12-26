@@ -1,4 +1,4 @@
-# Companion for iPhone (native app)
+# Onsaemiro for iPhone (native app)
 
 First slice of the native SwiftUI iPhone app in `ios/`: pair with the Base,
 keep a Pack offline, ask grounded Quick chat questions with Apple's on-device
@@ -7,7 +7,7 @@ It is built in slices; the phone web app (PWA) described in the
 [phone app guide](../docs/prototype-build/phone-app.md) remains the stable
 app for the full daily loop.
 
-iPhone only, iOS 26.0 minimum, Swift 6, bundle id `com.companion.ios`, no
+iPhone only, iOS 26.0 minimum, Swift 6, bundle id `com.onsaemiro.ios`, no
 third-party Swift packages.
 
 ## Prerequisites
@@ -33,23 +33,23 @@ Run from the repository root:
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-xcodebuild test -project ios/Companion.xcodeproj -scheme Companion \
+xcodebuild test -project ios/Onsaemiro.xcodeproj -scheme Onsaemiro \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
-  -derivedDataPath "${TMPDIR%/}/companion-ios-dd"
-xcodebuild build -project ios/Companion.xcodeproj -scheme Companion \
+  -derivedDataPath "${TMPDIR%/}/onsaemiro-ios-dd"
+xcodebuild build -project ios/Onsaemiro.xcodeproj -scheme Onsaemiro \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
-  -derivedDataPath "${TMPDIR%/}/companion-ios-dd"
+  -derivedDataPath "${TMPDIR%/}/onsaemiro-ios-dd"
 ```
 
-To run one test class, add `-only-testing:CompanionTests/<Class>`.
+To run one test class, add `-only-testing:OnsaemiroTests/<Class>`.
 
 ## Run in the simulator
 
 ```sh
 xcrun simctl boot "iPhone 18 Pro" || true
 open -a Simulator
-xcrun simctl install booted "${TMPDIR%/}/companion-ios-dd/Build/Products/Debug-iphonesimulator/Companion.app"
-xcrun simctl launch booted com.companion.ios
+xcrun simctl install booted "${TMPDIR%/}/onsaemiro-ios-dd/Build/Products/Debug-iphonesimulator/Onsaemiro.app"
+xcrun simctl launch booted com.onsaemiro.ios
 ```
 
 The app opens on the onboarding screen **Connect your Base**.
@@ -58,7 +58,7 @@ The app opens on the onboarding screen **Connect your Base**.
 
 1. On the iPhone, turn on Developer Mode under **Settings → Privacy & Security →
    Developer Mode** and restart when asked.
-2. Open `ios/Companion.xcodeproj` in Xcode, select the **Companion** scheme and
+2. Open `ios/Onsaemiro.xcodeproj` in Xcode, select the **Onsaemiro** scheme and
    your iPhone as the run destination, choose a signing team under **Signing &
    Capabilities** (automatic signing), then Run.
 3. Trust the developer if iOS asks after the first install.
@@ -68,7 +68,7 @@ Without Developer Mode and a signing team, use the simulator.
 ## Pair with your Base
 
 1. Make sure the Base is running over HTTPS.
-2. In Companion on the Mac, click **Connect iPhone**. It shows a QR code and an
+2. In Onsaemiro on the Mac, click **Connect iPhone**. It shows a QR code and an
    8-character pairing code underneath (shown as `XXXX-XXXX`). Codes expire
    after 5 minutes.
 3. In the iPhone app's onboarding screen, enter the Base address and code, or on

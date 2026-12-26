@@ -1,6 +1,6 @@
-# Open-source readiness: what to make concrete before leaving Companion open
+# Open-source readiness: what to make concrete before leaving Onsaemiro open
 
-Status: working checklist, 2026-12-24. Companion remains an early alpha; this
+Status: working checklist, 2026-12-24. Onsaemiro remains an early alpha; this
 list covers the items that make the open-source base concrete and part of the
 larger product. The internal launch/scrub checklist is kept outside the public
 repo; this file and ADR 0006 describe the public boundary.
@@ -10,7 +10,7 @@ repo; this file and ADR 0006 describe the public boundary.
 - [x] **Library format v1.0 frozen**: directory layout, front matter, schemas,
       IDs, events, sidecars, invariants, `library.json` marker + migration,
       validation, zip export and safe restore — see
-      [library-format.md](library-format.md), `prototype/companion/library_format.py`,
+      [library-format.md](library-format.md), `prototype/onsaemiro/library_format.py`,
       `tests/test_library_format.py`.
 - [x] **Intelligence Pack / eval format v0.1 + runnable CLI**: manifest,
       provenance, workflow cases, rubrics/run/grading shapes in
@@ -33,7 +33,7 @@ repo; this file and ADR 0006 describe the public boundary.
 - [ ] Works with Ollama / OpenAI-compatible server without oMLX-only
       assumptions; no hardcoded home IPs, Tailscale, or manual cert edits for
       the basic local loop; optional remote/phone steps documented separately.
-- [ ] Pinned Python/deps, sample config (`companion.example.yaml`), generic
+- [ ] Pinned Python/deps, sample config (`onsaemiro.example.yaml`), generic
       `spaces.example.md`, synthetic demo data, model download notes.
 - [ ] CI green on a clean checkout (fast tests + fakes); slow real-model tests
       documented and optional; lint/format; issue/PR templates.
@@ -44,7 +44,7 @@ repo; this file and ADR 0006 describe the public boundary.
 
 - [x] README/privacy model/security/threat model/limitations accurate:
       plaintext Library on disk, single-user, not audited, cloud opt-in only,
-      no telemetry/account in Companion.
+      no telemetry/account in Onsaemiro.
 - [x] Tests/docs proving local-only default and no unexpected outbound calls;
       egress log, per-Space cloud policy, device token hashing/revocation,
       export/delete/backup (`tests/test_privacy_contract.py` and others).
@@ -86,14 +86,14 @@ repo; this file and ADR 0006 describe the public boundary.
 
 ## 6. Boundary with the commercial layer
 
-- [ ] Keep Companion free/open with no paid tier, telemetry, account, or data
+- [ ] Keep Onsaemiro free/open with no paid tier, telemetry, account, or data
       resale; never gate local features, export, cloud opt-in, or Library
       format.
 - [ ] Keep commercial team/enterprise features (RBAC/SSO/tenancy, connectors,
       compliance/audit, curation/marketplace, vertical/customer packs, private
       deployment, certification, support) in a separate repo/product; see
-      [companion-base.md](companion-base.md) and ADR 0006.
-- [ ] Ensure open formats/import-export let a user move between Companion and
+      [onsaemiro-base.md](onsaemiro-base.md) and ADR 0006.
+- [ ] Ensure open formats/import-export let a user move between Onsaemiro and
       any commercial edition.
 - [ ] No employer IP/data; own code rights confirmed; outside-employer
       clean-room boundary respected.
@@ -104,5 +104,5 @@ repo; this file and ADR 0006 describe the public boundary.
 2. Freeze specs and clean/scrub fresh repo; verify clean-machine setup.
 3. Publish docs/demo/synthetic benchmark + required community files.
 4. Launch alpha honestly; collect users/issues/adapters/waitlist.
-5. Only then invest in `companion-core` extraction, CLI/MCP, packaged builds,
+5. Only then invest in `onsaemiro-core` extraction, CLI/MCP, packaged builds,
    and commercial-layer prototypes.

@@ -5,12 +5,12 @@ The Base is now the Mac: use [runbook-mac.md](runbook-mac.md). Read this only to
 ## 0. Before you start
 
 - [ ] Check your employer's rules on personal data on this laptop. Keep the Spaces to things IT may see. For Taxes, amounts, IDs and documents stay out.
-- [ ] Choose where the Library folder lives, for example `C:\Users\<you>\Documents\Companion Library`. Open this folder in Obsidian later.
+- [ ] Choose where the Library folder lives, for example `C:\Users\<you>\Documents\Onsaemiro Library`. Open this folder in Obsidian later.
 
 ## 1. Install the service
 
 ```powershell
-cd C:\Users\<you>\Documents\Personal\companion\prototype
+cd C:\Users\<you>\Documents\Personal\onsaemiro\prototype
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m piper_tts.download_voices --download-dir voices en_US-lessac-medium de_DE-thorsten-medium
@@ -33,11 +33,11 @@ Make sure Windows treats your home Wi-Fi as a **private** network: Settings › 
 ## 3. Write the configuration
 
 ```powershell
-copy companion.example.yaml companion.yaml
+copy onsaemiro.example.yaml onsaemiro.yaml
 .venv\Scripts\python -c "import secrets; print(secrets.token_urlsafe(24))"
 ```
 
-Edit `companion.yaml`:
+Edit `onsaemiro.yaml`:
 
 - `library_dir`: the folder from step 0.
 - `token`: the value the last command printed. Copy it into the Shortcuts too ([Shortcuts guide](shortcuts-guide.md)).
@@ -45,7 +45,7 @@ Edit `companion.yaml`:
 - `piper_voice_en` and `piper_voice_de`: the full paths of the two `.onnx` files in `prototype\voices`.
 - `validation_start`: leave it for now. You set it on go-live day ([go-live checklist](go-live-checklist.md)).
 
-`companion.yaml` is git-ignored because it holds the token.
+`onsaemiro.yaml` is git-ignored because it holds the token.
 
 ## 4. Ollama: graphics chip on, model kept loaded
 
@@ -68,8 +68,8 @@ ollama ps
 ```powershell
 $py = (Resolve-Path .venv\Scripts\python.exe).Path
 $pyw = (Resolve-Path .venv\Scripts\pythonw.exe).Path
-New-NetFirewallRule -DisplayName "Companion Base" -Direction Inbound -Protocol TCP -LocalPort 8765 -Profile Private -Action Allow -Program $py
-New-NetFirewallRule -DisplayName "Companion Base (pythonw)" -Direction Inbound -Protocol TCP -LocalPort 8765 -Profile Private -Action Allow -Program $pyw
+New-NetFirewallRule -DisplayName "Onsaemiro Base" -Direction Inbound -Protocol TCP -LocalPort 8765 -Profile Private -Action Allow -Program $py
+New-NetFirewallRule -DisplayName "Onsaemiro Base (pythonw)" -Direction Inbound -Protocol TCP -LocalPort 8765 -Profile Private -Action Allow -Program $pyw
 ```
 
 If Windows shows a firewall prompt when the service first starts, allow **Private networks** only.
@@ -77,12 +77,12 @@ If Windows shows a firewall prompt when the service first starts, allow **Privat
 ## 6. Start at login
 
 ```powershell
-$cmd = (Resolve-Path scripts\start-companion.cmd).Path
-schtasks /Create /TN "Companion Base" /SC ONLOGON /TR "`"$cmd`"" /RL LIMITED /F
-schtasks /Run /TN "Companion Base"
+$cmd = (Resolve-Path scripts\start-onsaemiro.cmd).Path
+schtasks /Create /TN "Onsaemiro Base" /SC ONLOGON /TR "`"$cmd`"" /RL LIMITED /F
+schtasks /Run /TN "Onsaemiro Base"
 ```
 
-The service writes its output to `prototype\companion.log`. Check that it runs:
+The service writes its output to `prototype\onsaemiro.log`. Check that it runs:
 
 ```powershell
 curl.exe http://127.0.0.1:8765/api/health
@@ -123,7 +123,7 @@ Run them by hand on this laptop to check the prompts and to measure times:
 
 ```powershell
 .venv\Scripts\python scripts\make_voice_samples.py voices\en_US-lessac-medium.onnx voices\de_DE-thorsten-medium.onnx
-$env:COMPANION_PIPER_EN = "voices\en_US-lessac-medium.onnx"; $env:COMPANION_PIPER_DE = "voices\de_DE-thorsten-medium.onnx"
+$env:ONSAEMIRO_PIPER_EN = "voices\en_US-lessac-medium.onnx"; $env:ONSAEMIRO_PIPER_DE = "voices\de_DE-thorsten-medium.onnx"
 .venv\Scripts\python -m pytest tests\test_slow_models.py --slow -s
 ```
 

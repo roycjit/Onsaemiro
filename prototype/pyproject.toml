@@ -1,7 +1,7 @@
 [project]
-name = "companion"
+name = "onsaemiro"
 version = "0.1.0"
-description = "Companion: a private, local-first AI companion (the Base service)"
+description = "Onsaemiro: a private, local-first AI companion (the Base service)"
 requires-python = ">=3.11"
 # Keep this list in sync with requirements.txt (this file is the source of truth).
 dependencies = [

@@ -5,8 +5,8 @@ import datetime as dt
 
 import pytest
 
-from companion.config import Config, ConfigError
-from companion.store import FileLibraryStore
+from onsaemiro.config import Config, ConfigError
+from onsaemiro.store import FileLibraryStore
 
 
 
@@ -42,7 +42,7 @@ def test_health_reports_model_not_loaded(h):
 )
 def test_every_call_except_health_refuses_without_token(h, method, path):
     assert getattr(h.anon, method)(path).status_code == 401
-    wrong = getattr(h.anon, method)(path, headers={"X-Companion-Token": "nope"})
+    wrong = getattr(h.anon, method)(path, headers={"X-Onsaemiro-Token": "nope"})
     assert wrong.status_code == 401
 
 
@@ -67,7 +67,7 @@ def test_space_added_to_file_shows_without_restart(h):
 
 
 def test_first_start_creates_the_library_layout(tmp_path):
-    from companion.clock import FakeClock
+    from onsaemiro.clock import FakeClock
 
     library = tmp_path / "new-library"
     store = FileLibraryStore(library, clock=FakeClock(dt.datetime(2026, 12, 10, tzinfo=dt.timezone.utc)))
@@ -95,7 +95,7 @@ def test_events_append_and_read_back_by_range(h):
 
 
 def test_config_loads_from_yaml(tmp_path):
-    path = tmp_path / "companion.yaml"
+    path = tmp_path / "onsaemiro.yaml"
     path.write_text(
         "library_dir: C:/Library\n"
         "token: abc\n"
@@ -124,7 +124,7 @@ def test_config_load_tightens_a_world_readable_file(tmp_path):
 
     if os.name == "nt":
         pytest.skip("POSIX permissions only")
-    path = tmp_path / "companion.yaml"
+    path = tmp_path / "onsaemiro.yaml"
     path.write_text("library_dir: /tmp/lib\ntoken: abc\n", encoding="utf-8")
     os.chmod(path, 0o644)
     Config.load(path)
@@ -163,10 +163,10 @@ def test_config_refuses_an_unknown_llm_api(tmp_path):
 def test_example_config_loads_without_placeholder_token(tmp_path):
     from pathlib import Path
 
-    example = Path(__file__).parent.parent / "companion.example.yaml"
+    example = Path(__file__).parent.parent / "onsaemiro.example.yaml"
     with pytest.raises(ConfigError, match="placeholder"):
         Config.load(example)
-    path = tmp_path / "companion.yaml"
+    path = tmp_path / "onsaemiro.yaml"
     path.write_text(example.read_text(encoding="utf-8").replace("token: change-me", "token: generated-secret"), encoding="utf-8")
     c = Config.load(path)
     assert c.model == "qwen3.5:9b"
@@ -180,8 +180,8 @@ def test_example_config_loads_without_placeholder_token(tmp_path):
 
 def test_config_expands_home_in_library_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    c = Config(library_dir="~/Documents/Companion Library", token="abc")
-    assert c.library_dir == tmp_path / "Documents" / "Companion Library"
+    c = Config(library_dir="~/Documents/Onsaemiro Library", token="abc")
+    assert c.library_dir == tmp_path / "Documents" / "Onsaemiro Library"
 
 
 def test_config_refuses_example_placeholder_tokens(tmp_path):

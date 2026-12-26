@@ -28,7 +28,7 @@ Measured during the build on 4 December 2026 on the Windows laptop, for comparis
 
 ## Start
 
-- [ ] Set `validation_start` in `companion.yaml` to today. Restart the service: `launchctl kickstart -k gui/$(id -u)/com.companion.base`.
+- [ ] Set `validation_start` in `onsaemiro.yaml` to today. Restart the service: `launchctl kickstart -k gui/$(id -u)/com.onsaemiro.base`.
 - [ ] Start the validation tracker in the [prototype doc](../prototype.md) on the same date.
 
 Test events from before the start date stay in `events.jsonl`. The report counts only days 1–14, so it ignores them.

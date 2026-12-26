@@ -1,6 +1,6 @@
 # Spaces
 
-Edit this file by hand (or in the Companion app). One block per Space: a
+Edit this file by hand (or in the Onsaemiro app). One block per Space: a
 heading with its name, then its kind (Project, Area or Resource), what goes in
 and what stays out. New Spaces show up without restarting the service.
 

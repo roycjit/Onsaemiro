@@ -5,8 +5,8 @@ import datetime as dt
 
 import pytest
 
-from companion.models import Memory
-from companion.store import render_memory
+from onsaemiro.models import Memory
+from onsaemiro.store import render_memory
 
 
 def seed(fh, space, mem_id, text, created, filename=None):
@@ -34,7 +34,7 @@ def ask(h, question="What colour are the tiles?", conversation="conv-1", space="
 
 
 def test_prefix_is_rebuilt_only_when_memories_change(seeded, monkeypatch):
-    import companion.ask as ask_mod
+    import onsaemiro.ask as ask_mod
 
     calls = {"n": 0}
     real = ask_mod.build_prefix
@@ -122,7 +122,7 @@ def test_two_turns_send_an_identical_prefix_and_the_history(seeded):
 
 
 def test_split_sentences_does_not_split_a_german_date():
-    from companion.ask import split_sentences
+    from onsaemiro.ask import split_sentences
 
     parts = split_sentences("Der Zug fährt am 12. Juni um 08:15 ab. Er verlässt Gleis 7.")
     assert parts == ["Der Zug fährt am 12 Juni um 08:15 ab.", "Er verlässt Gleis 7."]

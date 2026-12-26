@@ -3,7 +3,7 @@
 
 import base64
 
-from companion.adapters import ModelError, Transcript
+from onsaemiro.adapters import ModelError, Transcript
 
 
 def spoken(h, audio=b"webm-question", channel="laptop", conversation="conv-1"):
@@ -91,7 +91,7 @@ def test_ask_page_has_talk_mode_with_silence_detection(h):
 
 
 def test_plain_text_for_speech_removes_markdown_marks_and_urls():
-    from companion.ask import plain_text_for_speech
+    from onsaemiro.ask import plain_text_for_speech
 
     text = "**Shut up** and _listen_.\n- Read [the guide](https://example.com).\n1. See `Labels`."
     assert plain_text_for_speech(text) == "Shut up and listen. Read the guide. 1. See Labels."

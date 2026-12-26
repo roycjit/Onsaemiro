@@ -6,8 +6,8 @@ from __future__ import annotations
 import json
 
 
-from companion import cloud_settings
-from companion.adapters.fakes import FakeLanguageModel
+from onsaemiro import cloud_settings
+from onsaemiro.adapters.fakes import FakeLanguageModel
 
 
 def save_cloud(client, **overrides):
@@ -112,7 +112,7 @@ def test_cloud_test_connection_uses_candidate_settings(fh, monkeypatch):
         calls.append((self.url, self.model, self.headers))
         return True
 
-    monkeypatch.setattr("companion.adapters.openai_compat.OpenAICompatModel.is_up", fake_up)
+    monkeypatch.setattr("onsaemiro.adapters.openai_compat.OpenAICompatModel.is_up", fake_up)
     r = fh.client.post("/api/cloud/test", json={
         "provider": "litellm", "api_url": "http://127.0.0.1:4000/v1", "model": "deepseek-chat",
         "api_key": "sk-test",

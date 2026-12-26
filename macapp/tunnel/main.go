@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Companion embedded Tailscale tunnel: joins a tailnet with tsnet (userspace,
+// Onsaemiro embedded Tailscale tunnel: joins a tailnet with tsnet (userspace,
 // no root or system extension) and reverse-proxies HTTPS from
 // https://<hostname>.<tailnet>.ts.net/ to the local Base at 127.0.0.1:8765.
 package main
@@ -129,7 +129,7 @@ func (b *bufferedResponse) Write(p []byte) (int, error) {
 }
 
 func main() {
-	hostname := flag.String("hostname", "companion-base", "Tailscale node hostname")
+	hostname := flag.String("hostname", "onsaemiro-base", "Tailscale node hostname")
 	authKey := flag.String("authkey", "", "Tailscale auth key (empty = interactive login link)")
 	stateDir := flag.String("state-dir", "", "tsnet state directory")
 	statusPath := flag.String("status", "", "path to write status JSON")
@@ -138,7 +138,7 @@ func main() {
 	allowedFile := flag.String("allowed-file", "", "path to JSON list of dynamically paired peer IPs")
 	flag.Parse()
 	if *authKey == "" {
-		*authKey = os.Getenv("COMPANION_TS_AUTHKEY")
+		*authKey = os.Getenv("ONSAEMIRO_TS_AUTHKEY")
 	}
 
 	var mu sync.Mutex
@@ -196,7 +196,7 @@ func main() {
 	defer srv.Close()
 	writeStatus(Status{State: "starting"})
 
-	// Exit if the Companion app that launched us dies, so no orphaned helper
+	// Exit if the Onsaemiro app that launched us dies, so no orphaned helper
 	// keeps the Tailscale node (and state directory) busy.
 	go func(originalParent int) {
 		for {
@@ -285,9 +285,9 @@ func main() {
 		}
 		// Pass the authenticated tailnet peer to the Base for pairing records;
 		// never trust a client-supplied peer header.
-		r.Header.Del("X-Companion-Peer")
+		r.Header.Del("X-Onsaemiro-Peer")
 		if remoteHost != "" {
-			r.Header.Set("X-Companion-Peer", remoteHost)
+			r.Header.Set("X-Onsaemiro-Peer", remoteHost)
 		}
 		if len(allowed) > 0 {
 			peerOK := false
@@ -302,7 +302,7 @@ func main() {
 			}
 			if !peerOK && !isPairingPath(r.URL.Path) {
 				log.Printf("denied %s %s from %s (not in allowlist)", r.Method, r.URL.Path, remoteHost)
-				http.Error(w, "Forbidden: this device is not the paired Companion satellite.", http.StatusForbidden)
+				http.Error(w, "Forbidden: this device is not the paired Onsaemiro satellite.", http.StatusForbidden)
 				return
 			}
 		}

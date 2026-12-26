@@ -10,13 +10,13 @@
     "procurement.bid_comparison"
   ],
   "author": {
-    "name": "Companion project",
+    "name": "Onsaemiro project",
     "contact": ""
   },
   "license": "Apache-2.0",
   "created_at": "2026-12-24",
   "provenance": "synthetic-composite",
-  "min_companion_version": "0.1.0",
+  "min_onsaemiro_version": "0.1.0",
   "files": {
     "ontology": "ontology/glossary.md",
     "rules": [

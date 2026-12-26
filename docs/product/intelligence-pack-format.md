@@ -3,7 +3,7 @@
 Status: open draft v0.1, 2026-12-24. Implemented in `prototype/evals/pack.py`
 with runnable CLI `python -m evals pack validate|run|compare`. This spec
 extends the existing eval schema in `prototype/evals/schema.py` and the
-golden/dev layout so Companion (open base) and a commercial owned-intelligence
+golden/dev layout so Onsaemiro (open base) and a commercial owned-intelligence
 layer can exchange workflows, evals, rubrics, curated examples, and results. A
 small reference pack lives at `prototype/evals/packs/example-procurement-synthetic/`.
 
@@ -59,7 +59,7 @@ and runner stay open.
    unconsented confidential data in a pack. Redaction/consent recorded.
 5. **Portable and readable.** JSON/JSONL/Markdown; deterministic schemas;
    versioned; no hidden lock-in.
-6. **Never needed for local use.** Companion works without any pack; packs are
+6. **Never needed for local use.** Onsaemiro works without any pack; packs are
    additive.
 
 ## Pack layout (proposed)
@@ -71,9 +71,9 @@ my-pack/
   ontology/glossary.md      # optional: entities, local terms, space definitions
   rules/rules.json          # optional: rules/mappings with provenance/version
   cases/
-    filing_text.jsonl       # existing Companion schema
-    filing_photo.jsonl      # existing Companion schema
-    ask_grounded.jsonl      # existing Companion schema
+    filing_text.jsonl       # existing Onsaemiro schema
+    filing_photo.jsonl      # existing Onsaemiro schema
+    ask_grounded.jsonl      # existing Onsaemiro schema
     workflow_cases.jsonl    # proposed generic workflow cases
   scenarios/ask_scenarios.json
   rubrics/
@@ -96,11 +96,11 @@ my-pack/
   "description": "Synthetic-only framework proof for contract/RFP handoff, obligations, and bid comparison.",
   "vertical": "logistics",
   "workflows": ["procurement.contract_handoff"],
-  "author": {"name": "Companion project", "contact": ""},
+  "author": {"name": "Onsaemiro project", "contact": ""},
   "license": "Apache-2.0",
   "created_at": "2026-12-24",
   "provenance": "synthetic",
-  "min_companion_version": "0.1.0",
+  "min_onsaemiro_version": "0.1.0",
   "files": {
     "ontology": "ontology/glossary.md",
     "cases": [
@@ -140,7 +140,7 @@ redistribution); legal terms remain with the pack LICENSE.
   language, required/allowed citations, required/forbidden phrases, max
   sentences/chars.
 
-These remain the canonical schemas for Companion filing/Ask evals. New packs
+These remain the canonical schemas for Onsaemiro filing/Ask evals. New packs
 should reuse them where applicable rather than fork labels.
 
 ## Generic `WorkflowCase` (`workflow_cases.jsonl`, implemented schema)
@@ -261,7 +261,7 @@ set; keep a separate dev set.
   optional (`content_sha256`) for reproducibility.
 - Results are tied to pack version + model + prompt version; comparisons across
   pack versions are not valid unless stated.
-- A pack may declare `min_companion_version`; unknown fields should be ignored
+- A pack may declare `min_onsaemiro_version`; unknown fields should be ignored
   or cause a clear validation error (decide in implementation; follow JSON
   schema evolution rules).
 

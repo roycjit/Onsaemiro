@@ -2,8 +2,8 @@
 """Explicit local-vs-cloud comparison of one Capture."""
 
 
-from companion.adapters import Transcript
-from companion.adapters.fakes import FakeLanguageModel
+from onsaemiro.adapters import Transcript
+from onsaemiro.adapters.fakes import FakeLanguageModel
 
 
 LOCAL_FILING = {

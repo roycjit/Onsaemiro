@@ -7,9 +7,9 @@ Library data and never uses the frozen golden or dev cases for training.
 Pipeline:
 1. Ask DeepSeek to author synthetic FilingCase labels using
    evals/DATASET_GENERATION_PROMPT.md (same fixed starter Spaces).
-2. Ask DeepSeek to produce the Companion Filing JSON for each capture using
-   Companion's exact FILING_SYSTEM prompt.
-3. Keep only outputs that pass Companion's deterministic contract scorer
+2. Ask DeepSeek to produce the Onsaemiro Filing JSON for each capture using
+   Onsaemiro's exact FILING_SYSTEM prompt.
+3. Keep only outputs that pass Onsaemiro's deterministic contract scorer
    against the human-style labels, canonicalise them, and write MLX-LM chat
    JSONL splits: train.jsonl, valid.jsonl, test.jsonl.
 """
@@ -33,10 +33,10 @@ import httpx
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from companion.adapters.openai_compat import OpenAICompatModel  # noqa: E402
-from companion.models import MEMORY_TYPES, Filing, filing_schema  # noqa: E402
-from companion.spaces import parse_spaces  # noqa: E402
-from companion.worker import FILING_SYSTEM, format_spaces  # noqa: E402
+from onsaemiro.adapters.openai_compat import OpenAICompatModel  # noqa: E402
+from onsaemiro.models import MEMORY_TYPES, Filing, filing_schema  # noqa: E402
+from onsaemiro.spaces import parse_spaces  # noqa: E402
+from onsaemiro.worker import FILING_SYSTEM, format_spaces  # noqa: E402
 from evals.datasets import GOLDEN_DIR  # noqa: E402
 from evals.schema import FilingCase  # noqa: E402
 from evals.scoring import score_filing_text  # noqa: E402
@@ -100,7 +100,7 @@ def _extract_json(content: str) -> dict:
 
 
 def _post_chat(key: str, payload: dict, timeout: float = 300.0) -> dict:
-    headers = {"Authorization": f"Bearer {key}", "X-Title": "Companion Stage B Synthetic Training"}
+    headers = {"Authorization": f"Bearer {key}", "X-Title": "Onsaemiro Stage B Synthetic Training"}
     last = None
     for attempt in range(1, 4):
         try:
@@ -164,7 +164,7 @@ def teacher_target(key: str, case: dict, spaces, space_ids: list[str]) -> tuple[
         TEACHER_MODEL,
         temperature=0.1,
         timeout=120.0,
-        headers={"Authorization": f"Bearer {key}", "X-Title": "Companion Stage B Synthetic Training"},
+        headers={"Authorization": f"Bearer {key}", "X-Title": "Onsaemiro Stage B Synthetic Training"},
     )
     try:
         raw = model.file(system, user, filing_schema(space_ids))

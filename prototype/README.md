@@ -1,4 +1,4 @@
-# Companion Base service
+# Onsaemiro Base service
 
 > The folder is named `prototype/` for historical reasons; this is the real,
 > runnable Base. See the [project README](../README.md) for the pitch.
@@ -21,36 +21,36 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q                              # fast tests, fakes only
 .venv/bin/python -m pytest tests/test_slow_models.py --slow -s   # real models, by hand
 .venv/bin/python -m evals validate --golden evals/golden   # synthetic golden dataset
-.venv/bin/python -m companion companion.yaml               # run the Base
+.venv/bin/python -m onsaemiro onsaemiro.yaml               # run the Base
 ```
 
 ## Where to look
 
 | File | What it holds |
 | --- | --- |
-| `companion/app.py` | Routes, token/device guard, pairing API, wiring of all modules |
-| `companion/store.py` | Library store: the only code that touches the Library folder (layout in its docstring) |
-| `companion/intake.py` | Hand-off: validation and idempotent storage |
-| `companion/worker.py` | Processing: transcribe, filing prompt, retries, pause during Asks |
-| `companion/filing_guard.py` | Deterministic guards for known local-model filing failures |
-| `companion/ask.py` | Ask engine: prefix, preload, conversations, speech, "this helped" |
-| `companion/pairing.py` | One-time pairing codes, per-device tokens, device heartbeat |
-| `companion/report.py` | Validation report computed from the event log |
-| `companion/library.py` | Spaces/Memories curation, Space context preview, activity feed |
-| `companion/sources.py` | Read-only Sources and URL text extraction |
-| `companion/research.py` | Public-web Research + acceptance into Spaces |
-| `companion/trust.py` | Per-Space cloud policy and egress log |
-| `companion/templates.py` | Built-in and custom Capture templates |
-| `companion/pages/app/` | Phone PWA: Capture, Review, Ask, Search, offline outbox, service worker, manifest |
-| `companion/pages/` | Desktop pages: review, todos, spaces, context, activity, ask, search, research, sources, consolidate, assistants, trust, report |
-| `companion/adapters/` | Interfaces, fakes, Ollama, OpenAI-compatible, Whisper, Piper, Kokoro |
+| `onsaemiro/app.py` | Routes, token/device guard, pairing API, wiring of all modules |
+| `onsaemiro/store.py` | Library store: the only code that touches the Library folder (layout in its docstring) |
+| `onsaemiro/intake.py` | Hand-off: validation and idempotent storage |
+| `onsaemiro/worker.py` | Processing: transcribe, filing prompt, retries, pause during Asks |
+| `onsaemiro/filing_guard.py` | Deterministic guards for known local-model filing failures |
+| `onsaemiro/ask.py` | Ask engine: prefix, preload, conversations, speech, "this helped" |
+| `onsaemiro/pairing.py` | One-time pairing codes, per-device tokens, device heartbeat |
+| `onsaemiro/report.py` | Validation report computed from the event log |
+| `onsaemiro/library.py` | Spaces/Memories curation, Space context preview, activity feed |
+| `onsaemiro/sources.py` | Read-only Sources and URL text extraction |
+| `onsaemiro/research.py` | Public-web Research + acceptance into Spaces |
+| `onsaemiro/trust.py` | Per-Space cloud policy and egress log |
+| `onsaemiro/templates.py` | Built-in and custom Capture templates |
+| `onsaemiro/pages/app/` | Phone PWA: Capture, Review, Ask, Search, offline outbox, service worker, manifest |
+| `onsaemiro/pages/` | Desktop pages: review, todos, spaces, context, activity, ask, search, research, sources, consolidate, assistants, trust, report |
+| `onsaemiro/adapters/` | Interfaces, fakes, Ollama, OpenAI-compatible, Whisper, Piper, Kokoro |
 | `scripts/make_certs.py` | Home certificate authority and Base certificate for HTTPS |
 | `tests/conftest.py` | Harness: API in-process, fakes, temporary Library folder, controllable clock |
 
 ## API basics
 
 Every `/api/` call except `GET /api/health` and `POST /api/pair/claim` needs the
-header `X-Companion-Token`; the configured main token or a paired device token
+header `X-Onsaemiro-Token`; the configured main token or a paired device token
 is accepted. Errors come back as `{"error": "..."}`. `/app/`, `/app/*` and
 `/pair*` are served without a token.
 

@@ -13,9 +13,9 @@ Read this when you build the iPhone side (tickets 09 and 10). It covers the thre
 | **Hand-off** automation | joining home Wi-Fi | `POST /api/captures` once per waiting Capture |
 | **Ask by voice** | a widget or Siri, at home | `GET /api/spaces`, `POST /api/ask/preload`, `POST /api/ask` |
 
-Every call carries the header `X-Companion-Token: <token>`. The address is `http://<laptop-home-ip>:8765`, for example `http://192.168.1.20:8765`. Health (`GET /api/health`) is the only call that works without the token: open it in Safari on the phone to see that the laptop answers.
+Every call carries the header `X-Onsaemiro-Token: <token>`. The address is `http://<laptop-home-ip>:8765`, for example `http://192.168.1.20:8765`. Health (`GET /api/health`) is the only call that works without the token: open it in Safari on the phone to see that the laptop answers.
 
-**Where Captures wait.** Captures wait as files in one folder on the phone: `On My iPhone › Companion › Outbox`. Do not use iCloud Drive for this folder: iCloud Drive uploads the files to Apple's cloud, and the prototype keeps everything on your own devices. A file's name (without its extension) is the Capture's id. Its creation date is the time you made it. A `.m4a` file is a voice Capture and a `.txt` file is a typed one.
+**Where Captures wait.** Captures wait as files in one folder on the phone: `On My iPhone › Onsaemiro › Outbox`. Do not use iCloud Drive for this folder: iCloud Drive uploads the files to Apple's cloud, and the prototype keeps everything on your own devices. A file's name (without its extension) is the Capture's id. Its creation date is the time you made it. A `.m4a` file is a voice Capture and a `.txt` file is a typed one.
 
 ## Build on the Mac, use on the iPhone
 
@@ -39,13 +39,13 @@ You can also use the Mac to check the laptop before you touch the phone. In Term
 
 ```sh
 curl http://192.168.1.20:8765/api/health
-curl -H "X-Companion-Token: <token>" http://192.168.1.20:8765/api/spaces
+curl -H "X-Onsaemiro-Token: <token>" http://192.168.1.20:8765/api/spaces
 ```
 
 ## One-time preparation on the iPhone
 
-1. Open the Files app › Browse › On My iPhone. Make a folder `Companion` and inside it a folder `Outbox`.
-2. Note the laptop's address and the token from `companion.yaml` on the laptop.
+1. Open the Files app › Browse › On My iPhone. Make a folder `Onsaemiro` and inside it a folder `Outbox`.
+2. Note the laptop's address and the token from `onsaemiro.yaml` on the laptop.
 
 ## 1. Capture by voice (ticket 09)
 
@@ -56,7 +56,7 @@ Make a new Shortcut named **Capture by voice** with these actions:
 3. **Random Number** between 1000 and 9999.
 4. **Text:** `v-[Formatted Date]-[Random Number]` (insert the two variables). This is the Capture id.
 5. **Set Name** of *Recorded Audio* to the Text from step 4. Keep the extension (`.m4a`).
-6. **Save File.** File: *Renamed Item*. Turn off *Ask Where to Save*. Destination: `On My iPhone › Companion › Outbox` (pick it on the iPhone).
+6. **Save File.** File: *Renamed Item*. Turn off *Ask Where to Save*. Destination: `On My iPhone › Onsaemiro › Outbox` (pick it on the iPhone).
 7. Optional: **Show Notification** "Captured".
 
 Assign it to the Action Button (Settings › Action Button › Shortcut) or add a Shortcuts widget to the Home Screen or Lock Screen.
@@ -72,7 +72,7 @@ Make a new Shortcut named **Capture by text**:
 3. **Text:** `t-[Formatted Date]-[Random Number]`.
 4. **Text:** the *Provided Input*.
 5. **Set Name** of the Text from step 4 to `[id from step 3].txt`.
-6. **Save File** to `On My iPhone › Companion › Outbox`, *Ask Where to Save* off.
+6. **Save File** to `On My iPhone › Onsaemiro › Outbox`, *Ask Where to Save* off.
 
 Capture and Ask are separate Shortcuts, so a note is never mistaken for a question.
 
@@ -80,7 +80,7 @@ Capture and Ask are separate Shortcuts, so a note is never mistaken for a questi
 
 Build this on the iPhone: Shortcuts › Automation › New Automation › **Wi-Fi** › choose your home network › **Run Immediately** (not "Run After Confirmation") › New Blank Automation.
 
-1. **Get Contents of Folder:** `On My iPhone › Companion › Outbox`.
+1. **Get Contents of Folder:** `On My iPhone › Onsaemiro › Outbox`.
 2. **Repeat with Each** item in *Contents of Folder*:
    1. **Get Details of Files:** *Name* of *Repeat Item* → this is the capture id.
    2. **Get Details of Files:** *File Extension* of *Repeat Item*.
@@ -88,7 +88,7 @@ Build this on the iPhone: Shortcuts › Automation › New Automation › **Wi-F
    4. **Format Date:** *Creation Date*, Format **ISO 8601**, *Include ISO 8601 Time* on. This gives `2026-12-14T08:30:00+01:00`, with the phone's offset.
    5. **If** *File Extension* is `txt`:
       - **Get Text from Input** of *Repeat Item*.
-      - **Get Contents of URL**: `http://<laptop-ip>:8765/api/captures`, Method **POST**, Header `X-Companion-Token` = token, Request Body **Form**: `capture_id` = Name, `kind` = `text`, `captured_at` = Formatted Date, `text` = Text.
+      - **Get Contents of URL**: `http://<laptop-ip>:8765/api/captures`, Method **POST**, Header `X-Onsaemiro-Token` = token, Request Body **Form**: `capture_id` = Name, `kind` = `text`, `captured_at` = Formatted Date, `text` = Text.
    6. **Otherwise:**
       - **Get Contents of URL**: the same URL, method and header, Request Body **Form**: `capture_id` = Name, `kind` = `voice`, `captured_at` = Formatted Date, `audio` = **File** › *Repeat Item*.
    7. **End If.**
@@ -108,7 +108,7 @@ Make a new Shortcut named **Ask by voice**. It works only at home.
 
 1. **Get Network Details:** *Network Name* of Wi-Fi.
 2. **If** *Network Name* is not your home network: **Speak Text** "You are not on home Wi-Fi, so I cannot reach the laptop." then **Stop This Shortcut**. **End If.**
-3. **Get Contents of URL:** `http://<laptop-ip>:8765/api/spaces`, Method GET, Header `X-Companion-Token`.
+3. **Get Contents of URL:** `http://<laptop-ip>:8765/api/spaces`, Method GET, Header `X-Onsaemiro-Token`.
 4. **Get Dictionary Value** `spaces`.
 5. **Choose from List** with **Repeat with Each** › *Get Dictionary Value* `name` (build a list of names), then find the chosen Space's `id`. A simpler way: make a **Dictionary** action by hand that maps each Space name to its id (copy them from `/api/spaces`), **Choose from List** of its keys, then **Get Dictionary Value** for the chosen key. Update it when you add a Space.
 6. **Format Date** (`yyyyMMddHHmmss`) and **Text** `phone-[Formatted Date]` → the conversation id.

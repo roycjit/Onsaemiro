@@ -1,6 +1,6 @@
 # Personal AI companion: feature list (v0.2)
 
-> Working name: Companion (not yet trademarked — see NOTICE)
+> Working name: Onsaemiro (not yet trademarked — see NOTICE)
 > Status: the foundation is decided and the prototype is defined. Areas D, E, H and J (skills, sources, assistants, friends) have not been challenged yet.
 > Last updated: 3 December 2026
 > Related: [glossary](../CONTEXT.md) · [decision records](adr/) · [prototype](prototype.md) · [market and SWOT](market-and-swot.md)
@@ -582,4 +582,4 @@ The glossary lives in [CONTEXT.md](../CONTEXT.md), so it has one home. Its terms
 |------|--------|
 | 2026-12-02 | v0.1: first version, captured from the concept conversation |
 | 2026-12-03 | v0.2: foundation decided through grilling. Principles ranked and reworded; Capture, Memory, Source and Space defined; sync model and device roles decided (ADR 0001–0004); new build order with a prototype as phase 0; voice mode (B5), app lock (I4) and backup exclusion (I5) added; "To verify" facts checked in section 7; challenge log filled |
-| 2026-12-03 | Moved into the central Companion doc; this folder keeps reference copies in Markdown |
+| 2026-12-03 | Moved into the central Onsaemiro doc; this folder keeps reference copies in Markdown |

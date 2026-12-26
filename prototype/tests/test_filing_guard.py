@@ -3,8 +3,8 @@
 
 from __future__ import annotations
 
-from companion.adapters.fakes import FakeLanguageModel
-from companion.filing_guard import (
+from onsaemiro.adapters.fakes import FakeLanguageModel
+from onsaemiro.filing_guard import (
     find_translated_items,
     guard_filing,
     is_anaphoric_pair,
@@ -12,7 +12,7 @@ from companion.filing_guard import (
     merge_anaphora,
     split_compound_todos,
 )
-from companion.models import FiledItem, Filing
+from onsaemiro.models import FiledItem, Filing
 
 
 def _item(**kw):
@@ -119,7 +119,7 @@ def test_guard_filing_keeps_original_when_repair_fails():
 
 
 def test_a_memory_with_remember_fact_and_action_splits_into_two_items():
-    from companion.filing_guard import split_memory_actions
+    from onsaemiro.filing_guard import split_memory_actions
 
     memory = _item(
         kind="memory", type="fact", language="en", space="unsure",
@@ -138,7 +138,7 @@ def test_a_memory_with_remember_fact_and_action_splits_into_two_items():
 
 
 def test_a_declarative_state_is_a_fact_not_a_preference():
-    from companion.filing_guard import normalize_memory_types
+    from onsaemiro.filing_guard import normalize_memory_types
 
     state = _item(kind="memory", type="preference", language="en", space="unsure",
                   text="My favorite sandwich place is closed on Sundays.")
@@ -186,10 +186,10 @@ def test_guard_restores_the_verbatim_capture_sentence_if_repair_still_rewrites()
 
 
 def test_top_language_follows_the_first_item_language():
-    from companion.filing_guard import normalize_top_language
+    from onsaemiro.filing_guard import normalize_top_language
 
     filing = Filing(language="en", items=[
-        _item(text="Ich habe die Entscheidung getroffen, dass der Companion lokal laufen soll.",
+        _item(text="Ich habe die Entscheidung getroffen, dass der Onsaemiro lokal laufen soll.",
               language="de", space="app-project"),
         _item(kind="todo", type=None, text="Buy a new microphone for Work tomorrow.",
               language="en", space="work"),
@@ -206,7 +206,7 @@ def test_top_language_follows_the_first_item_language():
 
 
 def test_a_todo_with_background_fact_splits_into_memory_and_todo():
-    from companion.filing_guard import split_todo_background
+    from onsaemiro.filing_guard import split_todo_background
 
     todo = _item(kind="todo", type=None, language="en", space="work",
                  text="Meeting with Anna from Work: she wants the prototype demo on Friday. I will prepare three slides.",

@@ -4,11 +4,11 @@
 Run by hand: .venv/Scripts/python -m pytest tests/test_slow_models.py --slow -s
 
 Settings come from the environment, with these defaults:
-COMPANION_OLLAMA_URL=http://127.0.0.1:11434, COMPANION_MODEL=qwen3.5:9b,
-COMPANION_WHISPER=small, COMPANION_SAMPLES=tests/samples (en.m4a, de.m4a, mixed.m4a),
-COMPANION_PIPER_EN / COMPANION_PIPER_DE = paths to the Piper .onnx voices.
-For an OpenAI-compatible server instead of Ollama: COMPANION_LLM_API=openai
-with COMPANION_API_URL=http://192.168.1.50:8000/v1.
+ONSAEMIRO_OLLAMA_URL=http://127.0.0.1:11434, ONSAEMIRO_MODEL=qwen3.5:9b,
+ONSAEMIRO_WHISPER=small, ONSAEMIRO_SAMPLES=tests/samples (en.m4a, de.m4a, mixed.m4a),
+ONSAEMIRO_PIPER_EN / ONSAEMIRO_PIPER_DE = paths to the Piper .onnx voices.
+For an OpenAI-compatible server instead of Ollama: ONSAEMIRO_LLM_API=openai
+with ONSAEMIRO_API_URL=http://192.168.1.50:8000/v1.
 """
 
 from __future__ import annotations
@@ -20,28 +20,28 @@ from pathlib import Path
 
 import pytest
 
-from companion.models import ANSWER_SCHEMA, Answer, Filing, filing_schema
-from companion.spaces import parse_spaces
-from companion.worker import FILING_SYSTEM, format_spaces
+from onsaemiro.models import ANSWER_SCHEMA, Answer, Filing, filing_schema
+from onsaemiro.spaces import parse_spaces
+from onsaemiro.worker import FILING_SYSTEM, format_spaces
 
 from .conftest import SPACES_MD
 
 pytestmark = pytest.mark.slow
 
-OLLAMA = os.environ.get("COMPANION_OLLAMA_URL", "http://127.0.0.1:11434")
-LLM_API = os.environ.get("COMPANION_LLM_API", "ollama")
-API_URL = os.environ.get("COMPANION_API_URL", "")
-MODEL = os.environ.get("COMPANION_MODEL", "qwen3.5:9b")
-SAMPLES = Path(os.environ.get("COMPANION_SAMPLES", Path(__file__).parent / "samples"))
+OLLAMA = os.environ.get("ONSAEMIRO_OLLAMA_URL", "http://127.0.0.1:11434")
+LLM_API = os.environ.get("ONSAEMIRO_LLM_API", "ollama")
+API_URL = os.environ.get("ONSAEMIRO_API_URL", "")
+MODEL = os.environ.get("ONSAEMIRO_MODEL", "qwen3.5:9b")
+SAMPLES = Path(os.environ.get("ONSAEMIRO_SAMPLES", Path(__file__).parent / "samples"))
 
 
 @pytest.fixture(scope="module")
 def llm():
     if LLM_API == "openai":
-        from companion.adapters.openai_compat import OpenAICompatModel
+        from onsaemiro.adapters.openai_compat import OpenAICompatModel
 
         return OpenAICompatModel(API_URL, MODEL, 16000)
-    from companion.adapters.ollama import OllamaModel
+    from onsaemiro.adapters.ollama import OllamaModel
 
     return OllamaModel(OLLAMA, MODEL, 16000)
 
@@ -75,8 +75,8 @@ def test_filing_output_matches_schema(llm, text, language):
 
 
 def test_answer_on_a_reusable_prefix(llm):
-    from companion.ask import build_prefix
-    from companion.models import Memory
+    from onsaemiro.ask import build_prefix
+    from onsaemiro.models import Memory
 
     memories = [
         Memory(id="m-1", type="decision", space="kitchen-renovation", text="Kitchen tiles will be white.",
@@ -99,12 +99,12 @@ def test_answer_on_a_reusable_prefix(llm):
 
 @pytest.mark.parametrize("name", ["en", "de", "mixed"])
 def test_whisper_transcribes_samples(name):
-    from companion.adapters.whisper import WhisperSpeechToText
+    from onsaemiro.adapters.whisper import WhisperSpeechToText
 
     path = next(iter(sorted(SAMPLES.glob(f"{name}.*"))), None)
     if path is None:
         pytest.skip(f"no sample {name}.* in {SAMPLES}")
-    stt = WhisperSpeechToText(os.environ.get("COMPANION_WHISPER", "small"))
+    stt = WhisperSpeechToText(os.environ.get("ONSAEMIRO_WHISPER", "small"))
     start = time.perf_counter()
     result = stt.transcribe(path.read_bytes(), path.name)
     print(f"\n{name}: {time.perf_counter() - start:.1f} s [{result.language}] {result.text}")
@@ -117,11 +117,11 @@ def test_whisper_transcribes_samples(name):
 
 @pytest.mark.parametrize("language", ["en", "de"])
 def test_piper_speaks(language):
-    from companion.adapters.piper import PiperSpeech
+    from onsaemiro.adapters.piper import PiperSpeech
 
-    voice = os.environ.get(f"COMPANION_PIPER_{language.upper()}")
+    voice = os.environ.get(f"ONSAEMIRO_PIPER_{language.upper()}")
     if not voice:
-        pytest.skip(f"set COMPANION_PIPER_{language.upper()} to a Piper voice")
+        pytest.skip(f"set ONSAEMIRO_PIPER_{language.upper()} to a Piper voice")
     tts = PiperSpeech({language: voice})
     start = time.perf_counter()
     audio = tts.synthesize("Hello, this is a test." if language == "en" else "Hallo, das ist ein Test.", language)
@@ -141,9 +141,9 @@ def test_filing_a_mixed_capture_does_not_translate(llm):
 
 
 def test_a_german_question_after_an_english_turn_gets_a_german_answer(llm):
-    from companion.adapters import Turn
-    from companion.ask import build_prefix
-    from companion.models import Memory
+    from onsaemiro.adapters import Turn
+    from onsaemiro.ask import build_prefix
+    from onsaemiro.models import Memory
 
     memories = [Memory(id="m-1", type="decision", space="kitchen-renovation", text="Kitchen tiles will be white.",
                        created=dt.date(2026, 12, 1))]

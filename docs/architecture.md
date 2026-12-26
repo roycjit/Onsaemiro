@@ -1,6 +1,6 @@
 # Architecture
 
-Companion is a local-first, single-user application. The **Base** is a Python
+Onsaemiro is a local-first, single-user application. The **Base** is a Python
 service that owns the Library folder and runs local model pipelines; the Mac
 app, desktop pages, phone PWA and native iPhone slice are clients of the Base
 API. Nothing leaves the machine unless a feature explicitly opts in.
@@ -9,9 +9,9 @@ API. Nothing leaves the machine unless a feature explicitly opts in.
 
 ```
 phone PWA / Mac app / desktop pages / CLI
-                 │  HTTPS + X-Companion-Token (or paired device token)
+                 │  HTTPS + X-Onsaemiro-Token (or paired device token)
                  ▼
-      Base (FastAPI, prototype/companion/app.py)
+      Base (FastAPI, prototype/onsaemiro/app.py)
                  │
    ┌─────────────┼──────────────┬────────────────┬─────────────────┐
    ▼             ▼              ▼                ▼                 ▼
@@ -30,16 +30,16 @@ memory)         file, retry)   ground, TTS)  curation, graph)  ask + workflow)
 
 | Area | Code | Responsibility |
 | --- | --- | --- |
-| API and wiring | `prototype/companion/app.py` | FastAPI routes, token guard, pairing/device auth, services wiring |
-| Library storage | `prototype/companion/store.py` | The only module that reads/writes the Library; `FileLibraryStore` and `InMemoryLibraryStore` |
-| Library format | `prototype/companion/library_format.py` | `library.json` version marker, migrations, validation, zip export and safe restore |
+| API and wiring | `prototype/onsaemiro/app.py` | FastAPI routes, token guard, pairing/device auth, services wiring |
+| Library storage | `prototype/onsaemiro/store.py` | The only module that reads/writes the Library; `FileLibraryStore` and `InMemoryLibraryStore` |
+| Library format | `prototype/onsaemiro/library_format.py` | `library.json` version marker, migrations, validation, zip export and safe restore |
 | Intake / Processing | `intake.py`, `worker.py`, `filing_guard.py` | Idempotent Capture Hand-off; transcription, vision, filing, retries, guardrails |
 | Review / curation | `review.py`, `library.py`, `consolidate.py`, `briefs.py`, `search.py` | Proposal lifecycle, approve/move/edit/delete, Spaces/Briefs, consolidation |
 | Ask | `ask.py` | Grounded answers from a Space's Memories, citations, cloud opt-in, speech |
 | Trust / privacy | `trust.py`, `pairing.py` | Per-Space cloud policies, egress log, one-time pairing, device revocation |
 | Optional intelligence | `analysis.py`, `graph.py`, `cloud_settings.py` | Explicit cloud Capture comparison, knowledge-graph analysis/apply, runtime cloud settings |
 | Evals / packs | `prototype/evals/` | Synthetic golden suite, model runner/judge, standard-library-free pack validator/runner |
-| Clients | `prototype/companion/pages/`, `macapp/`, `ios/` | Phone PWA, desktop pages, native Mac app, native iPhone slice |
+| Clients | `prototype/onsaemiro/pages/`, `macapp/`, `ios/` | Phone PWA, desktop pages, native Mac app, native iPhone slice |
 
 ## Data flow
 
@@ -83,4 +83,4 @@ memory)         file, retry)   ground, TTS)  curation, graph)  ask + workflow)
 Not a cloud workspace, multi-user server, general agent marketplace, or a
 replacement for an EHR/ERP/CLM. Commercial team features (RBAC/SSO/tenancy,
 curation studio, vertical packs, certification) are a separate layer; see
-[companion-base.md](product/companion-base.md) and ADR 0006.
+[onsaemiro-base.md](product/onsaemiro-base.md) and ADR 0006.

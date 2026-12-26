@@ -3,7 +3,7 @@
 
 import pytest
 
-from companion.adapters import ModelError
+from onsaemiro.adapters import ModelError
 
 from .test_processing import FILING
 
@@ -133,9 +133,9 @@ def test_meta_read_survives_a_rename_in_progress(tmp_path, monkeypatch):
     import datetime as dt
     import pathlib
 
-    from companion.clock import FakeClock
-    from companion.store import FileLibraryStore
-    from companion.models import CaptureMeta
+    from onsaemiro.clock import FakeClock
+    from onsaemiro.store import FileLibraryStore
+    from onsaemiro.models import CaptureMeta
 
     clock = FakeClock(dt.datetime(2026, 12, 11, 9, tzinfo=dt.timezone.utc))
     store = FileLibraryStore(tmp_path, clock)

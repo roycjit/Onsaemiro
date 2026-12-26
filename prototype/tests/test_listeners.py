@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The Base keeps running on localhost when the fixed home-network address is not present."""
 
-from companion.__main__ import open_listeners
+from onsaemiro.__main__ import open_listeners
 
 
 def test_an_absent_home_address_is_skipped_while_loopback_still_listens():

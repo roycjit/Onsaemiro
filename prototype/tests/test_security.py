@@ -8,7 +8,7 @@ import socket
 
 import pytest
 
-from companion import net_safety, research, sources
+from onsaemiro import net_safety, research, sources
 
 
 def test_claimed_pairing_code_requires_the_valid_code(fh):
@@ -210,7 +210,7 @@ def test_source_ids_cannot_escape_sources_folder(fh):
 def test_paired_device_token_cannot_access_admin_or_secret_routes(fh):
     code = fh.client.post("/api/pair/start").json()["code"]
     device_token = fh.anon.post("/api/pair/claim", json={"code": code}).json()["token"]
-    headers = {"X-Companion-Token": device_token}
+    headers = {"X-Onsaemiro-Token": device_token}
     # Normal phone routes work.
     assert fh.anon.get("/api/spaces", headers=headers).status_code == 200
     assert fh.anon.get("/api/review", headers=headers).status_code == 200

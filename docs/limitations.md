@@ -1,6 +1,6 @@
 # Limitations and honest caveats (alpha)
 
-Companion is an experimental local-first alpha. The [Library format v1.0](product/library-format.md)
+Onsaemiro is an experimental local-first alpha. The [Library format v1.0](product/library-format.md)
 is a stable open contract with migration tooling, but the apps and model
 pipeline are still early.
 
@@ -34,7 +34,7 @@ pipeline are still early.
 - Optional cloud features are off by default, gated by feature toggles and
   confirmation, and logged in Trust. Cloud models can be inaccurate; DeepSeek
   text models cannot compare photos. Cloud API keys are stored locally in
-  `Library/cloud-settings.json` (chmod 600) or `companion.yaml`.
+  `Library/cloud-settings.json` (chmod 600) or `onsaemiro.yaml`.
 - No account, telemetry, analytics or data resale; public-web Research/Sources
   only fetch public pages and log egress.
 

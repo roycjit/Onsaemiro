@@ -1,12 +1,12 @@
 # Adapter, API, and privacy/audit contracts v0.1
 
-Status: working contract, 2026-12-24. Reflects current `prototype/companion`
+Status: working contract, 2026-12-24. Reflects current `prototype/onsaemiro`
 code. FastAPI exposes machine-readable OpenAPI at `/openapi.json`; formal JSON
 Schemas for Library files are in `library_format.py` validation and
 `docs/product/library-format.md`. This document is the human contract; see also
 [architecture.md](../architecture.md) and [adapters.md](../adapters.md).
 
-## 1. Model adapters (`companion/adapters/__init__.py`)
+## 1. Model adapters (`onsaemiro/adapters/__init__.py`)
 
 All model calls go through small ABCs. Real implementations:
 `ollama.py`, `openai_compat.py`, `whisper.py`, `kokoro.py`, `piper.py`; fakes
@@ -49,7 +49,7 @@ and tests; see `CONTRIBUTING.md`.
 ## 2. HTTP API and security
 
 Base serves local HTTP(S); every endpoint except `GET /api/health` requires the
-shared token header `X-Companion-Token` (or a paired device token flow). The
+shared token header `X-Onsaemiro-Token` (or a paired device token flow). The
 service refuses to start with placeholder token `change-me`. Local HTTPS uses a
 home CA; phone PWA and paired devices use https where microphone/offline need
 it. Single-user, plaintext Library; not audited — do not store regulated
@@ -130,7 +130,7 @@ secrets/passwords yet.
 
 ## 3. Privacy / egress / local-only contract
 
-- **Local by default:** Companion has no account, no telemetry, no analytics,
+- **Local by default:** Onsaemiro has no account, no telemetry, no analytics,
   no data resale. Local models process Capture/Review/Ask/synthesis.
 - **Cloud opt-in per Space:** `space-policies.json` (`cloud_allowed` false by
   default); a cloud Ask only allowed for that Space and never for Local-only
@@ -171,5 +171,5 @@ These are internal/planned, not yet frozen. Do not build against them yet.
 - OpenAPI JSON/schema is served at `/openapi.json` but not yet published under docs.
 - JSON Schemas for CaptureMeta/review/Memory/events/sidecars are not yet published.
 - An adapter plugin SDK (docs, example adapter, contract tests) is planned.
-- A CLI/MCP server interface spec is planned after `companion-core` extraction.
+- A CLI/MCP server interface spec is planned after `onsaemiro-core` extraction.
 - Tests proving egress/local-only invariants across every adapter/endpoint are planned.

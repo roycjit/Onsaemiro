@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Photo Captures are read by the local vision model and filed like notes."""
 
-from companion.adapters import ModelError
+from onsaemiro.adapters import ModelError
 
 PHOTO_FILING = {
     "language": "en",

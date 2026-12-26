@@ -1,13 +1,13 @@
-# Companion for Android (test build)
+# Onsaemiro for Android (test build)
 
-A small Android shell around the existing Companion phone web app, so the same
+A small Android shell around the existing Onsaemiro phone web app, so the same
 Capture → Review → Ask → Report flow can be tested on an Android phone. It adds
 no product behaviour: the APK loads the PWA served by the Mac Base
 (`https://<Mac address>:8765/app/`) in a WebView. The prototype code is unchanged.
 
 What the shell adds, and nothing else:
 
-- **HTTPS with the home CA.** The build copies `prototype/certs/companion-ca.pem`
+- **HTTPS with the home CA.** The build copies `prototype/certs/onsaemiro-ca.pem`
   into the APK (`res/raw/`) and trusts it only inside the app's WebView through
   `network_security_config.xml`. There is no need to install the CA system-wide
   on the phone (and no certificate warning to tap through). Cleartext HTTP is
@@ -19,8 +19,8 @@ What the shell adds, and nothing else:
   picture into the app's private cache (it does not go into the phone's gallery);
   **From gallery** opens the system image picker. Photos wait in the Outbox with
   the other Captures, optionally with a note, and show up in Review.
-- **Base address override.** Long-press the **Companion** header bar inside the
-  app to open a "Companion Base" dialog. The same dialog appears if the Base does
+- **Base address override.** Long-press the **Onsaemiro** header bar inside the
+  app to open a "Onsaemiro Base" dialog. The same dialog appears if the Base does
   not answer or its certificate is rejected. Default is built from the Mac's
   current `ipconfig getifaddr en0` address.
 - **Optional token hand-off.** A token passed as an intent extra is written into
@@ -45,7 +45,7 @@ MediaRecorder (`audio/webm`), IndexedDB and service workers.
 
    If `certs/` did not exist yet, trust the CA on the Mac after generating it
    (see [`../../docs/prototype-build/runbook-mac.md`](../../docs/prototype-build/runbook-mac.md),
-   step 3a) and restart the service (`launchctl kickstart -k gui/$(id -u)/com.companion.base`).
+   step 3a) and restart the service (`launchctl kickstart -k gui/$(id -u)/com.onsaemiro.base`).
 
 2. The Android phone is on the same home Wi-Fi.
 
@@ -69,7 +69,7 @@ cd prototype/android
 sh build.sh
 ```
 
-Output: `prototype/android/dist/companion-android.apk`.
+Output: `prototype/android/dist/onsaemiro-android.apk`.
 
 - Default Base URL: `https://<ipconfig getifaddr en0>:8765/app/`.
 - Override it: `sh build.sh --base https://192.168.1.20:8765/app/`
@@ -83,31 +83,31 @@ With USB debugging enabled and the phone plugged in:
 ```sh
 cd prototype/android
 sh build.sh --install
-# or: ~/Library/Android/sdk/platform-tools/adb install -r dist/companion-android.apk
+# or: ~/Library/Android/sdk/platform-tools/adb install -r dist/onsaemiro-android.apk
 ```
 
-Or copy `dist/companion-android.apk` to the phone (e.g. via a cloud drive or
+Or copy `dist/onsaemiro-android.apk` to the phone (e.g. via a cloud drive or
 local file transfer), open it, and allow "Install unknown apps" for the file
 manager when asked.
 
 ## Connect
 
-1. Open **Companion** on the phone. The header should show **At home** once the
+1. Open **Onsaemiro** on the phone. The header should show **At home** once the
    WebView reaches the Base. (The first launch shows the Connect to your Base
    token screen.)
-2. Enter the `token` from `prototype/companion.yaml`. If the phone is connected
+2. Enter the `token` from `prototype/onsaemiro.yaml`. If the phone is connected
    by USB, the easy way is to skip typing it:
 
    ```sh
    cd prototype/android
-   TOKEN=$(sed -n 's/^token: *//p' ../companion.yaml)
+   TOKEN=$(sed -n 's/^token: *//p' ../onsaemiro.yaml)
    ~/Library/Android/sdk/platform-tools/adb shell am start \
-     -n com.companion.app/.MainActivity --es token "$TOKEN"
+     -n com.onsaemiro.app/.MainActivity --es token "$TOKEN"
    ```
 
    This stores the token in the app and reloads onto Capture.
 3. Tap the record button and allow the microphone prompt. If you denied it,
-   re-enable it under **Settings › Apps › Companion › Permissions › Microphone**.
+   re-enable it under **Settings › Apps › Onsaemiro › Permissions › Microphone**.
 
 ## Quick test pass
 
@@ -147,8 +147,8 @@ manager when asked.
 | File | What it holds |
 | --- | --- |
 | `AndroidManifest.xml` | Permissions (INTERNET, RECORD_AUDIO), activity, theme, network security config |
-| `src/com/companion/app/MainActivity.java` | WebView shell, mic permission bridge, camera/gallery file chooser, Base dialog, token intent extra |
-| `src/com/companion/app/CaptureFileProvider.java` | Private cache provider for photos taken with the camera |
+| `src/com/onsaemiro/app/MainActivity.java` | WebView shell, mic permission bridge, camera/gallery file chooser, Base dialog, token intent extra |
+| `src/com/onsaemiro/app/CaptureFileProvider.java` | Private cache provider for photos taken with the camera |
 | `res/xml/network_security_config.xml` | Trust system CAs + bundled home CA; no cleartext |
 | `res/values*`, `res/mipmap-*` | App name, paper/dark colours, launcher icons |
-| `build.sh` | aapt2 → javac → d8 → zipalign → apksigner → `dist/companion-android.apk` |
+| `build.sh` | aapt2 → javac → d8 → zipalign → apksigner → `dist/onsaemiro-android.apk` |

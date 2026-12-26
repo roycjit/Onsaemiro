@@ -11,7 +11,7 @@ labels: bug
 **Steps to reproduce**
 
 **Environment**
-- Companion commit/version:
+- Onsaemiro commit/version:
 - Mac / phone / model server (Ollama, oMLX, other):
 - macOS / iOS / Android version:
 

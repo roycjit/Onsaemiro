@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from companion.models import Memory
+from onsaemiro.models import Memory
 
 
 def test_a_capture_template_adds_guidance_to_the_filing_prompt(h):
@@ -91,7 +91,7 @@ def test_hex_meeting_import_creates_source_and_meeting_capture(h, monkeypatch):
             return R(0, '{"version":1,"meeting":{"id":"1790000500000-1002","title":"Design sync","tags":["client-work"]},"notes":{"title":"Design sync","summary":"We agreed to ship Friday."},"entries":[{"source":"microphone","start_ms":0,"end_ms":5000,"text":"We agreed to ship Friday.","speaker":"s1"}],"speakers":[{"id":"s1","name":"Anna"}]}')
         return R(1, "")
 
-    monkeypatch.setattr("companion.hex_meetings.subprocess.run", fake_run)
+    monkeypatch.setattr("onsaemiro.hex_meetings.subprocess.run", fake_run)
     r = h.client.post("/api/import/hex-meetings")
     assert r.status_code == 200
     result = r.json()
@@ -116,7 +116,7 @@ def test_phase23_pages_and_custom_template_api(h):
 
 
 def test_space_cloud_policy_and_cloud_ask_gate_with_egress_log(h):
-    from companion.adapters.fakes import FakeLanguageModel
+    from onsaemiro.adapters.fakes import FakeLanguageModel
     cloud = FakeLanguageModel()
     cloud.answer_results = [{"answer": "Cloud says hi.", "language": "en", "memory_ids": []}]
     h.services.asker.cloud_llm = cloud
@@ -190,7 +190,7 @@ def test_export_zip_and_share_capture(fh):
 
 
 def test_assistant_can_be_created_run_and_respects_schedule(h):
-    from companion import assistants
+    from onsaemiro import assistants
     h.llm.answer_results = [
         {"answer": "One.", "language": "en", "memory_ids": []},
         {"answer": "Two.", "language": "en", "memory_ids": []},

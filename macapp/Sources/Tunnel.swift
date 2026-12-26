@@ -18,7 +18,7 @@ struct TunnelStatusInfo {
     var error: String = ""
 }
 
-/// Runs the bundled `companion-tunnel` helper (Go + tailscale.com/tsnet) as a
+/// Runs the bundled `onsaemiro-tunnel` helper (Go + tailscale.com/tsnet) as a
 /// child process. No root, no system extension, no Tailscale login on the Mac
 /// when an auth key is configured; quitting the app stops the tunnel.
 final class TunnelManager {
@@ -35,12 +35,12 @@ final class TunnelManager {
 
     init() {
         let home = NSHomeDirectory()
-        appSupportDir = home + "/Library/Application Support/Companion"
+        appSupportDir = home + "/Library/Application Support/Onsaemiro"
         settingsPath = appSupportDir + "/connections.json"
         statusPath = appSupportDir + "/tunnel-status.json"
         stateDir = appSupportDir + "/tailscale"
         allowedPeersPath = appSupportDir + "/allowed-peers.json"
-        helperPath = Bundle.main.bundlePath + "/Contents/Resources/companion-tunnel"
+        helperPath = Bundle.main.bundlePath + "/Contents/Resources/onsaemiro-tunnel"
         try? FileManager.default.createDirectory(atPath: appSupportDir, withIntermediateDirectories: true)
         try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: appSupportDir)
         if let data = try? Data(contentsOf: URL(fileURLWithPath: settingsPath)),
@@ -113,14 +113,14 @@ final class TunnelManager {
         stop()
         lastStart = Date()
         guard FileManager.default.isExecutableFile(atPath: helperPath) else {
-            writeFixedStatus(state: "error", error: "companion-tunnel helper is missing from the app bundle")
+            writeFixedStatus(state: "error", error: "onsaemiro-tunnel helper is missing from the app bundle")
             return
         }
         try? FileManager.default.createDirectory(atPath: stateDir, withIntermediateDirectories: true)
         try? FileManager.default.removeItem(atPath: statusPath)
-        let config = CompanionConfig.load(prototypeDir: CompanionPaths.prototypeDir)
+        let config = OnsaemiroConfig.load(prototypeDir: OnsaemiroPaths.prototypeDir)
         var args = [
-            "--hostname", "companion-base",
+            "--hostname", "onsaemiro-base",
             "--state-dir", stateDir,
             "--status", statusPath,
             "--target", "https://127.0.0.1:\(config.port)",
@@ -133,12 +133,12 @@ final class TunnelManager {
         p.executableURL = URL(fileURLWithPath: helperPath)
         p.arguments = args
         var env = ProcessInfo.processInfo.environment
-        if !authKey.isEmpty { env["COMPANION_TS_AUTHKEY"] = authKey }
+        if !authKey.isEmpty { env["ONSAEMIRO_TS_AUTHKEY"] = authKey }
         p.environment = env
         let pipe = Pipe()
         p.standardOutput = pipe
         p.standardError = pipe
-        let logPath = NSHomeDirectory() + "/Library/Logs/Companion-tunnel.log"
+        let logPath = NSHomeDirectory() + "/Library/Logs/Onsaemiro-tunnel.log"
         try? Data().write(to: URL(fileURLWithPath: logPath))
         pipe.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
@@ -211,8 +211,8 @@ final class TunnelManager {
 
 final class ConnectionsWindowController: NSWindowController, NSTextFieldDelegate {
     private let tunnel: TunnelManager
-    private let config: CompanionConfig
-    private let http: CompanionHTTP
+    private let config: OnsaemiroConfig
+    private let http: OnsaemiroHTTP
     private let onChanged: () -> Void
 
     private var defaultPopup: NSPopUpButton!
@@ -226,7 +226,7 @@ final class ConnectionsWindowController: NSWindowController, NSTextFieldDelegate
     private var loginButton: NSButton!
     private var devicesStack: NSStackView!
 
-    init(tunnel: TunnelManager, config: CompanionConfig, http: CompanionHTTP, onChanged: @escaping () -> Void) {
+    init(tunnel: TunnelManager, config: OnsaemiroConfig, http: OnsaemiroHTTP, onChanged: @escaping () -> Void) {
         self.tunnel = tunnel
         self.config = config
         self.http = http
@@ -301,7 +301,7 @@ final class ConnectionsWindowController: NSWindowController, NSTextFieldDelegate
         tailscaleCheck = NSButton(checkboxWithTitle: "Remote access via Tailscale (embedded)", target: self, action: #selector(tailscaleToggled))
         tailscaleCheck.state = tunnel.settings.tailscaleEnabled ? .on : .off
         stack.addArrangedSubview(tailscaleCheck)
-        stack.addArrangedSubview(label("Runs a Tailscale node inside the app (userspace, no admin password, no system extension, no Tailscale app on this Mac). Turning the switch off or quitting Companion stops it."))
+        stack.addArrangedSubview(label("Runs a Tailscale node inside the app (userspace, no admin password, no system extension, no Tailscale app on this Mac). Turning the switch off or quitting Onsaemiro stops it."))
 
         authField = NSSecureTextField(frame: .zero)
         authField.placeholderString = "Auth key (optional: leave empty for a one-time browser login link)"

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from companion.models import Memory
+from onsaemiro.models import Memory
 
 
 def _seed_memory(store, space, mem_id, text):

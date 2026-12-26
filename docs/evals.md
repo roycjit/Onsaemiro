@@ -1,6 +1,6 @@
 # Evals and Intelligence Packs
 
-Companion ships a synthetic, reproducible evaluation suite so model and prompt
+Onsaemiro ships a synthetic, reproducible evaluation suite so model and prompt
 choices are based on its own jobs, not vendor demos.
 
 ## Golden suite (built in)

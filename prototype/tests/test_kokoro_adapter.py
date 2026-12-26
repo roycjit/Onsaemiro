@@ -12,12 +12,12 @@ import wave
 import numpy as np
 import pytest
 
-from companion.__main__ import build_adapters
-from companion.adapters import ModelError
-from companion.adapters.fakes import FakeTextToSpeech
-from companion.adapters.kokoro import KokoroSpeech
-from companion.adapters.piper import PiperSpeech
-from companion.config import Config, ConfigError
+from onsaemiro.__main__ import build_adapters
+from onsaemiro.adapters import ModelError
+from onsaemiro.adapters.fakes import FakeTextToSpeech
+from onsaemiro.adapters.kokoro import KokoroSpeech
+from onsaemiro.adapters.piper import PiperSpeech
+from onsaemiro.config import Config, ConfigError
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-# Companion golden evaluation suite
+# Onsaemiro golden evaluation suite
 
 > **Intelligence Pack validator (draft v0.1):** packs have a `pack.json`
 > manifest plus referenced ontology/rules/cases/rubrics/gold files; validate one
@@ -7,8 +7,8 @@
 > tests: `tests/test_pack.py`.
 
 A frozen, deterministic benchmark for any language model you might run in
-Companion, so engine and distillation decisions are based on evidence from
-Companion's own jobs instead of vendor benchmarks or three smoke prompts.
+Onsaemiro, so engine and distillation decisions are based on evidence from
+Onsaemiro's own jobs instead of vendor benchmarks or three smoke prompts.
 
 **Status: v1.0.7 — synthetic only.** No personal Library content is in the
 golden files. Real, redacted scenarios can be added later with the same
@@ -82,7 +82,7 @@ export OPENROUTER_API_KEY=...   # or --api-key; never written to results
 ```
 
 OpenRouter uses the same OpenAI-compatible endpoint plus a Bearer key; the
-runner adds `Authorization` and `X-Title: Companion Golden Eval` headers, and
+runner adds `Authorization` and `X-Title: Onsaemiro Golden Eval` headers, and
 reuses the candidate key for the judge when both URLs match (override with
 `--judge-api-key`). Keys are never written to result JSON.
 
@@ -91,13 +91,13 @@ reuses the candidate key for the judge when both URLs match (override with
 `evals/results/` is git-ignored. Use `--note` to record facts the runner
 cannot see, such as model server resident memory.
 
-The runner builds prompts with Companion's own code:
+The runner builds prompts with Onsaemiro's own code:
 `FILING_SYSTEM`, `PHOTO_ADDENDUM`, `format_spaces`, `filing_schema`,
-`ask.build_prefix` and `ANSWER_SCHEMA`. Ask uses Companion's default
+`ask.build_prefix` and `ANSWER_SCHEMA`. Ask uses Onsaemiro's default
 temperature (`--temperature`, 0.1) and filing uses deterministic temperature
 (`--file-temperature`, 0.0), matching the Base service; `today` is fixed
 (`2026-12-16`) so prompts do not drift between runs. All Calls are made
-through the existing `LanguageModel` adapters; no Companion app code, API or
+through the existing `LanguageModel` adapters; no Onsaemiro app code, API or
 Library layout is changed.
 
 ## Scoring
@@ -145,7 +145,7 @@ The exact weights and strict-pass rules live in `evals/scoring.py`; tests in
 Strict pass rate is the headline metric; mean score gives partial credit so
 you can see whether a model is close. Read the slice breakdown before
 picking a winner: a model that only passes English single-item filings is
-not ready for Companion.
+not ready for Onsaemiro.
 
 ### Known limits
 
@@ -203,7 +203,7 @@ disjoint from any distillation training data**. When adding cases:
 ```
 prototype/evals/
   schema.py        # case schemas (provenance, labels, scenarios)
-  datasets.py      # loader, integrity checks, Companion prompt builders
+  datasets.py      # loader, integrity checks, Onsaemiro prompt builders
   scoring.py       # deterministic contract scoring and aggregation
   judge.py         # semantic rubric judge (separate stronger model)
   runner.py        # run suites against a LanguageModel adapter (+ judge)

@@ -1,6 +1,6 @@
 # Security policy
 
-Companion is an early alpha for personal use. It runs locally, stores the
+Onsaemiro is an early alpha for personal use. It runs locally, stores the
 Library as plaintext Markdown on disk, and uses a shared Base token plus
 per-device tokens for API access. It has not been independently audited. Do not
 use it for passwords, regulated data or other high-value secrets yet.
@@ -55,7 +55,7 @@ before public disclosure, coordinated with the maintainer.
 - **Single-user local Base.** Listens on loopback and configured private LAN
   addresses only; refuses public/unspecified bind addresses.
 - **Tokens.** `/api/health`, `/api/pair/claim`, `/app/*` and `/pair*` are
-  public; every other API call needs `X-Companion-Token`. The configured main
+  public; every other API call needs `X-Onsaemiro-Token`. The configured main
   token is for the Mac; paired devices get their own token stored hashed in
   `Library/devices.json` and can be revoked. Main-Mac-only endpoints (cloud
   settings/test, export, devices, pairing management, Library format, Graph,

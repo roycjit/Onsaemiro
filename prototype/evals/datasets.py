@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Load the frozen golden suite and build the exact Companion prompts."""
+"""Load the frozen golden suite and build the exact Onsaemiro prompts."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from companion.adapters import Turn
-from companion.ask import build_prefix
-from companion.models import Memory
-from companion.spaces import UNSURE_ID, Space, parse_spaces
-from companion.worker import FILING_SYSTEM, PHOTO_ADDENDUM, format_spaces
+from onsaemiro.adapters import Turn
+from onsaemiro.ask import build_prefix
+from onsaemiro.models import Memory
+from onsaemiro.spaces import UNSURE_ID, Space, parse_spaces
+from onsaemiro.worker import FILING_SYSTEM, PHOTO_ADDENDUM, format_spaces
 
 from .schema import AskCase, AskScenario, FilingCase, PhotoCase, load_jsonl
 

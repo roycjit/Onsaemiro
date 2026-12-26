@@ -4,7 +4,7 @@
 import threading
 import time
 
-from companion.model_lock import ModelLock
+from onsaemiro.model_lock import ModelLock
 
 
 def test_an_ask_waiting_for_the_model_goes_before_a_queued_worker():

@@ -129,7 +129,7 @@ def test_validate_pack_rejects_path_escape(tmp_path):
 
 # --- Pack run / compare -----------------------------------------------------------------
 
-from companion.adapters.fakes import FakeLanguageModel  # noqa: E402
+from onsaemiro.adapters.fakes import FakeLanguageModel  # noqa: E402
 from evals.cli import main as evals_main  # noqa: E402
 from evals.pack import load_pack, pack_compare_documents, run_pack, score_workflow_case  # noqa: E402
 

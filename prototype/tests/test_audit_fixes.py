@@ -7,9 +7,9 @@ import json
 
 import httpx
 
-from companion.adapters.openai_compat import OpenAICompatModel
-from companion.models import CaptureMeta, Memory
-from companion.store import parse_memory, render_memory
+from onsaemiro.adapters.openai_compat import OpenAICompatModel
+from onsaemiro.models import CaptureMeta, Memory
+from onsaemiro.store import parse_memory, render_memory
 
 
 # --- Store caching (B1/B3) ----------------------------------------------------------
@@ -29,7 +29,7 @@ def test_file_store_caches_parsed_memories_and_picks_up_edits(fh, monkeypatch):
         calls["n"] += 1
         return real(*args, **kwargs)
 
-    monkeypatch.setattr("companion.store.parse_memory", counting)
+    monkeypatch.setattr("onsaemiro.store.parse_memory", counting)
     assert [m.text for m in fh.store.list_memories("health")] == ["Sleep 8 hours"]
     after_first = calls["n"]
     assert [m.text for m in fh.store.list_memories("health")] == ["Sleep 8 hours"]
@@ -52,7 +52,7 @@ def test_file_store_caches_events_until_appended(fh, monkeypatch):
         counter["n"] += 1
         return real_loads(raw, *args, **kwargs)
 
-    monkeypatch.setattr("companion.store.json.loads", counting)
+    monkeypatch.setattr("onsaemiro.store.json.loads", counting)
     first = fh.store.read_events()
     assert len(first) == 1 and counter["n"] == 1
     second = fh.store.read_events()
@@ -87,7 +87,7 @@ def test_file_store_caches_capture_metadata(fh, monkeypatch):
 
 
 def test_openai_adapter_reuses_one_http_client(monkeypatch):
-    import companion.adapters.openai_compat as mod
+    import onsaemiro.adapters.openai_compat as mod
 
     created = []
     replies = []
@@ -135,6 +135,6 @@ def test_pack_read_does_not_write_brief_files(fh):
 def test_space_detail_does_not_rewrite_an_unchanged_index(fh, monkeypatch):
     assert fh.client.get("/api/spaces/health/memories").status_code == 200
     writes = []
-    monkeypatch.setattr("companion.store._atomic_write", lambda path, text: writes.append(path))
+    monkeypatch.setattr("onsaemiro.store._atomic_write", lambda path, text: writes.append(path))
     assert fh.client.get("/api/spaces/health/memories").status_code == 200
     assert writes == []

@@ -3,8 +3,8 @@ import AppKit
 import CoreImage
 
 final class ConnectPhoneWindowController: NSWindowController, NSWindowDelegate {
-    private let http: CompanionHTTP
-    private let config: CompanionConfig
+    private let http: OnsaemiroHTTP
+    private let config: OnsaemiroConfig
     private let tunnel: TunnelManager
 
     private let routeLabel = NSTextField(wrappingLabelWithString: "")
@@ -23,7 +23,7 @@ final class ConnectPhoneWindowController: NSWindowController, NSWindowDelegate {
     private var polling = false
     private var lastState = ""
 
-    init(http: CompanionHTTP, config: CompanionConfig, tunnel: TunnelManager) {
+    init(http: OnsaemiroHTTP, config: OnsaemiroConfig, tunnel: TunnelManager) {
         self.http = http
         self.config = config
         self.tunnel = tunnel
@@ -199,7 +199,7 @@ final class ConnectPhoneWindowController: NSWindowController, NSWindowDelegate {
         codeLabel.stringValue = ""
         guard detectRoute() else {
             statusLabel.stringValue = "Not ready"
-            detailLabel.stringValue = "Companion could not find a working connection route. Turn on Tailscale in Connections, or run `sh scripts/bootstrap.sh` to set up HTTPS on your home Wi-Fi."
+            detailLabel.stringValue = "Onsaemiro could not find a working connection route. Turn on Tailscale in Connections, or run `sh scripts/bootstrap.sh` to set up HTTPS on your home Wi-Fi."
             spinner.stopAnimation(nil)
             return
         }
@@ -264,7 +264,7 @@ final class ConnectPhoneWindowController: NSWindowController, NSWindowDelegate {
                 if self.lastState != "claimed" && self.lastState != "installed" {
                     self.statusLabel.stringValue = "Paired with \(name)"
                     self.statusLabel.textColor = NSColor.systemGreen
-                    self.detailLabel.stringValue = "On the iPhone, tap Share → Add to Home Screen → Add, then open the Companion icon. If it asks to connect, enter the code above in Settings → Pairing code."
+                    self.detailLabel.stringValue = "On the iPhone, tap Share → Add to Home Screen → Add, then open the Onsaemiro icon. If it asks to connect, enter the code above in Settings → Pairing code."
                     self.spinner.stopAnimation(nil)
                 }
             case "installed":
@@ -272,7 +272,7 @@ final class ConnectPhoneWindowController: NSWindowController, NSWindowDelegate {
                 if self.lastState != "installed" {
                     self.statusLabel.stringValue = "✓ \(name) is ready"
                     self.statusLabel.textColor = NSColor.systemGreen
-                    self.detailLabel.stringValue = "The iPhone is paired and on the Home Screen. Keep Companion running on the Mac so the Base and tunnel stay available."
+                    self.detailLabel.stringValue = "The iPhone is paired and on the Home Screen. Keep Onsaemiro running on the Mac so the Base and tunnel stay available."
                     self.spinner.stopAnimation(nil)
                 }
             case "expired":
@@ -315,7 +315,7 @@ final class ConnectPhoneWindowController: NSWindowController, NSWindowDelegate {
             await MainActor.run {
                 let panel = NSSavePanel()
                 panel.title = "Save iPhone certificate profile"
-                panel.nameFieldStringValue = "Companion-CA.mobileconfig"
+                panel.nameFieldStringValue = "Onsaemiro-CA.mobileconfig"
                 panel.canCreateDirectories = true
                 panel.beginSheetModal(for: self.window!) { response in
                     guard response == .OK, let url = panel.url else { return }

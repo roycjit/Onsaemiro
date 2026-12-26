@@ -53,7 +53,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install "ruff==0.17.8"
-          ruff check companion evals scripts tests
+          ruff check onsaemiro evals scripts tests
 
   secret-scan:
     name: secret scan (detect-secrets)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Run the golden suites against any Companion LanguageModel adapter."""
+"""Run the golden suites against any Onsaemiro LanguageModel adapter."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ import datetime as dt
 import time
 from typing import Any
 
-from companion.adapters import LanguageModel
-from companion.ask import polish_answer
-from companion.filing_guard import guard_filing
-from companion.models import ANSWER_SCHEMA, Answer, Filing, filing_schema
+from onsaemiro.adapters import LanguageModel
+from onsaemiro.ask import polish_answer
+from onsaemiro.filing_guard import guard_filing
+from onsaemiro.models import ANSWER_SCHEMA, Answer, Filing, filing_schema
 
 from .datasets import GoldenDataset, ask_input, filing_messages, scenario_memories
 from .judge import RubricJudge
@@ -132,7 +132,7 @@ def _run_ask(llm: LanguageModel, case, golden: GoldenDataset, today: str,
 
 
 def _canonical_raw(result: dict):
-    """Give the judge the same normalised object Companion stores/validates:
+    """Give the judge the same normalised object Onsaemiro stores/validates:
     e.g. a To-do's type is forced to null by FiledItem, even if the model wrote
     a non-null type in its raw JSON."""
     raw = result.get("raw")

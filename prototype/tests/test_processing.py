@@ -52,7 +52,7 @@ def test_worker_sends_text_spaces_today_and_capture_time(h):
 
 
 def test_filing_prompt_keeps_a_whole_plan_together_and_resolves_dates():
-    from companion.worker import FILING_SYSTEM
+    from onsaemiro.worker import FILING_SYSTEM
 
     text = FILING_SYSTEM.lower()
     assert "default to one memory for a whole plan" in text

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 import base64
 
-from companion import __main__ as main
-from companion.app import ca_profile
-from companion.config import Config
+from onsaemiro import __main__ as main
+from onsaemiro.app import ca_profile
+from onsaemiro.config import Config
 
 
 def test_pairing_requires_the_main_token_to_start(fh):
@@ -25,7 +25,7 @@ def test_pairing_flow_creates_device_token_and_marks_installed(fh):
     r = fh.anon.post(
         "/api/pair/claim",
         json={"code": code, "platform": "iPhone"},
-        headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "X-Companion-Peer": "100.64.0.10"},
+        headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "X-Onsaemiro-Peer": "100.64.0.10"},
     )
     assert r.status_code == 200
     token = r.json()["token"]
@@ -36,7 +36,7 @@ def test_pairing_flow_creates_device_token_and_marks_installed(fh):
     assert "token_hash" not in device
     assert fh.client.get("/api/pair/status").json()["state"] == "claimed"
 
-    device_headers = {"X-Companion-Token": token}
+    device_headers = {"X-Onsaemiro-Token": token}
     assert fh.anon.get("/api/spaces", headers=device_headers).status_code == 200
     # The main token still works.
     assert fh.client.get("/api/spaces").status_code == 200
@@ -88,11 +88,11 @@ def test_pair_page_and_ca_profile(fh):
     profile = ca_profile(der).decode("utf-8")
     assert "com.apple.security.root" in profile
     assert base64.b64encode(der).decode() in profile
-    assert "Companion home CA" in profile
+    assert "Onsaemiro home CA" in profile
 
 
 def test_listen_auto_is_allowed_and_resolved(monkeypatch):
-    config = Config(library_dir="/tmp/companion-test", token="x", listen=["127.0.0.1", "auto"])
+    config = Config(library_dir="/tmp/onsaemiro-test", token="x", listen=["127.0.0.1", "auto"])
     assert "auto" in config.listen
     monkeypatch.setattr(main, "detect_lan_ip", lambda: "192.168.1.42")
     resolved, auto_ip = main.resolve_listen_addresses(["127.0.0.1", "auto"])

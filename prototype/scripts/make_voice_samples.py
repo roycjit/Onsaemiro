@@ -11,7 +11,7 @@ import wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from companion.adapters.piper import PiperSpeech  # noqa: E402
+from onsaemiro.adapters.piper import PiperSpeech  # noqa: E402
 
 EN = "We decided the kitchen tiles will be white. I need to order them by Friday."
 DE = "Ich schlafe besser, wenn ich abends nicht mehr trainiere. Ich muss einen Termin beim Hausarzt ausmachen."

@@ -18,11 +18,11 @@ from cryptography import x509
 from cryptography.x509.oid import ExtendedKeyUsageOID
 from fastapi.testclient import TestClient
 
-from companion.__main__ import server_config
-from companion.adapters.fakes import FakeLanguageModel, FakeSpeechToText, FakeTextToSpeech
-from companion.app import create_app
-from companion.clock import FakeClock
-from companion.config import Config, ConfigError
+from onsaemiro.__main__ import server_config
+from onsaemiro.adapters.fakes import FakeLanguageModel, FakeSpeechToText, FakeTextToSpeech
+from onsaemiro.app import create_app
+from onsaemiro.clock import FakeClock
+from onsaemiro.config import Config, ConfigError
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "make_certs.py"
 
@@ -40,13 +40,13 @@ def read_cert(path: Path) -> x509.Certificate:
 
 def test_make_certs_creates_ca_and_base(tmp_path):
     load_script().make(tmp_path, ["192.168.1.20"])
-    ca = read_cert(tmp_path / "companion-ca.pem")
+    ca = read_cert(tmp_path / "onsaemiro-ca.pem")
     base = read_cert(tmp_path / "base.pem")
-    assert (tmp_path / "base-key.pem").exists() and (tmp_path / "companion-ca-key.pem").exists()
+    assert (tmp_path / "base-key.pem").exists() and (tmp_path / "onsaemiro-ca-key.pem").exists()
 
     assert ca.extensions.get_extension_for_class(x509.BasicConstraints).value.ca is True
     base.verify_directly_issued_by(ca)
-    assert x509.load_der_x509_certificate((tmp_path / "companion-ca.cer").read_bytes()) == ca
+    assert x509.load_der_x509_certificate((tmp_path / "onsaemiro-ca.cer").read_bytes()) == ca
     names = base.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
     assert ipaddress.ip_address("192.168.1.20") in names.get_values_for_type(x509.IPAddress)
     assert ipaddress.ip_address("127.0.0.1") in names.get_values_for_type(x509.IPAddress)
@@ -61,12 +61,12 @@ def test_make_certs_creates_ca_and_base(tmp_path):
 def test_make_certs_keeps_ca_on_rerun(tmp_path):
     script = load_script()
     script.make(tmp_path, ["192.168.1.20"])
-    ca_before = (tmp_path / "companion-ca.pem").read_bytes()
+    ca_before = (tmp_path / "onsaemiro-ca.pem").read_bytes()
     base_before = (tmp_path / "base.pem").read_bytes()
     script.make(tmp_path, ["192.168.1.21"])
-    assert (tmp_path / "companion-ca.pem").read_bytes() == ca_before
+    assert (tmp_path / "onsaemiro-ca.pem").read_bytes() == ca_before
     assert (tmp_path / "base.pem").read_bytes() != base_before
-    read_cert(tmp_path / "base.pem").verify_directly_issued_by(read_cert(tmp_path / "companion-ca.pem"))
+    read_cert(tmp_path / "base.pem").verify_directly_issued_by(read_cert(tmp_path / "onsaemiro-ca.pem"))
 
 
 def test_make_certs_refuses_a_bad_address(tmp_path):
@@ -111,7 +111,7 @@ def test_https_health_over_tls(tmp_path):
             if server.started:
                 break
             time.sleep(0.05)
-        r = httpx.get(f"https://127.0.0.1:{port}/api/health", verify=ssl.create_default_context(cafile=str(certs / "companion-ca.pem")))
+        r = httpx.get(f"https://127.0.0.1:{port}/api/health", verify=ssl.create_default_context(cafile=str(certs / "onsaemiro-ca.pem")))
         assert r.status_code == 200
     finally:
         server.should_exit = True
@@ -130,5 +130,5 @@ def test_pair_ca_pem_serves_home_ca_without_token(tmp_path):
     r = TestClient(app).get("/pair/ca.pem")
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("application/x-pem-file")
-    assert r.content == (certs / "companion-ca.pem").read_bytes()
+    assert r.content == (certs / "onsaemiro-ca.pem").read_bytes()
     assert x509.load_pem_x509_certificate(r.content).extensions is not None

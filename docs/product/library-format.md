@@ -1,7 +1,7 @@
 # Library format v1.0 (stable contract)
 
 Status: **stable contract, schema_version 1.0**, 2026-12-24. Reflects the
-file-based `FileLibraryStore` (`prototype/companion/store.py`, `models.py`,
+file-based `FileLibraryStore` (`prototype/onsaemiro/store.py`, `models.py`,
 `spaces.py`) and `library_format.py`. Additive optional fields may be added in
 minor versions; breaking layout/field changes require a major schema version
 and a migration in `library_format.py`.
@@ -44,7 +44,7 @@ missing), `spaces.md` (from template if missing), `captures/`, `review/`,
 
 ```json
 {
-  "format": "companion-library",
+  "format": "onsaemiro-library",
   "schema_version": "1.0",
   "created_at": "2026-12-24T10:00:00+00:00",
   "updated_at": "2026-12-24T10:00:00+00:00",
@@ -53,7 +53,7 @@ missing), `spaces.md` (from template if missing), `captures/`, `review/`,
 ```
 
 Created automatically on first start and by `migrate`. Existing Libraries without
-a marker get one on Base start or via `python -m companion.library_format migrate <dir>`.
+a marker get one on Base start or via `python -m onsaemiro.library_format migrate <dir>`.
 A newer major version is refused with a clear error rather than silently modified.
 
 ## IDs
@@ -269,7 +269,7 @@ Egress events (shown in Trust): `outbound_research` (public question/URLs only),
 1. Raw Captures are never modified after storage.
 2. Hand-off is idempotent by `capture_id`; repeat returns `duplicate`.
 3. Asks are never filed as Captures or Memories.
-4. Every call except `/api/health` requires `X-Companion-Token` (plus paired
+4. Every call except `/api/health` requires `X-Onsaemiro-Token` (plus paired
    device token flow).
 5. Event names in `events.jsonl` are part of the validation report contract.
 6. Moving/editing/deleting a Memory file by hand is respected; Memory files are
@@ -281,15 +281,15 @@ Egress events (shown in Trust): `outbound_research` (public question/URLs only),
 - **Versioning**: `library.json.schema_version` is `MAJOR.MINOR`; v1.0 is the
   current stable contract. Additive optional fields do not break compatibility;
   breaking changes bump major and ship a migration.
-- **Migration**: `python -m companion.library_format migrate <library-dir>` (also
+- **Migration**: `python -m onsaemiro.library_format migrate <library-dir>` (also
   run automatically on first Base start) creates/updates the marker. The Base
   refuses to open a newer major schema instead of corrupting it.
-- **Validation**: `python -m companion.library_format validate <library-dir>`
+- **Validation**: `python -m onsaemiro.library_format validate <library-dir>`
   (or `GET /api/library/format`) checks marker, required folders, spaces,
   capture metadata/raw files, review JSON, events and JSON sidecars.
-- **Export**: `GET /api/export` or `python -m companion.library_format export
+- **Export**: `GET /api/export` or `python -m onsaemiro.library_format export
   <library-dir> --out backup.zip` zips the whole Library including `library.json`.
-- **Restore**: `python -m companion.library_format restore backup.zip <target-dir>`
+- **Restore**: `python -m onsaemiro.library_format restore backup.zip <target-dir>`
   (refuses non-empty targets unless `--replace`) validates zip members against
   path traversal, extracts, migrates/validates the restored Library. App-level
   sync/multi-device History is not part of v1.0; current data is single-user

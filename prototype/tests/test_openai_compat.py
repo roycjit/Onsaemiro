@@ -10,8 +10,8 @@ import json
 import httpx
 import pytest
 
-from companion.adapters import ModelError, Turn
-from companion.adapters.openai_compat import OpenAICompatModel
+from onsaemiro.adapters import ModelError, Turn
+from onsaemiro.adapters.openai_compat import OpenAICompatModel
 
 
 URL = "http://192.168.1.50:8000/v1"
@@ -25,7 +25,7 @@ def _reply(content: str) -> dict:
 @pytest.fixture
 def stub(monkeypatch):
     """Records every request; each call replies with the next queued (status, body)."""
-    import companion.adapters.openai_compat as mod
+    import onsaemiro.adapters.openai_compat as mod
 
     recorded: list = []
     replies: list = []
@@ -92,7 +92,7 @@ def test_preload_sends_one_token_with_a_minimal_user_turn(stub):
 
 
 def test_file_image_sends_a_downscaled_jpeg_data_url_and_schema(stub, monkeypatch):
-    import companion.adapters.openai_compat as mod
+    import onsaemiro.adapters.openai_compat as mod
 
     monkeypatch.setattr(mod, "prepare_image", lambda image, filename, max_edge=1024: (b"\xff\xd8jpeg", "image/jpeg"))
     recorded, replies = stub
@@ -133,7 +133,7 @@ def test_prepare_image_downscales_and_converts_to_jpeg():
     import av
     import pytest
 
-    from companion.adapters.openai_compat import prepare_image
+    from onsaemiro.adapters.openai_compat import prepare_image
 
     if not shutil.which("sips"):
         pytest.skip("sips is only on macOS")
@@ -188,7 +188,7 @@ def test_a_trailing_slash_in_the_url_is_tolerated(stub):
     assert recorded[0][1] == f"{URL}/chat/completions"
 
 def test_custom_headers_are_forwarded(monkeypatch):
-    import companion.adapters.openai_compat as mod
+    import onsaemiro.adapters.openai_compat as mod
 
     seen = {}
 

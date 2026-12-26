@@ -1,8 +1,8 @@
-# Companion
+# Onsaemiro
 
 **Speak once. It files itself. Your Library stays yours.**
 
-Companion is a private AI companion that turns voice notes, photos and typed
+Onsaemiro is a private AI companion that turns voice notes, photos and typed
 thoughts into a plain-Markdown Library organized into Spaces on your own Mac —
 and answers from it without sending your life to anyone's cloud.
 
@@ -39,26 +39,26 @@ and answers from it without sending your life to anyone's cloud.
 Cloud note-takers organize your life by keeping it in their cloud. Manual
 vaults keep plain files but make you file everything by hand. Local chat apps
 have no persistent Library; local agents are terminal-first and have no
-capture-first phone flow. Companion combines capture-first input, automatic
+capture-first phone flow. Onsaemiro combines capture-first input, automatic
 filing into Spaces, local models on your own hardware, plain-file ownership,
 and explicit per-Space cloud permission.
 
-## Companion is the open-source base
+## Onsaemiro is the open-source base
 
-Companion is the free, local-first base and reference implementation of an
+Onsaemiro is the free, local-first base and reference implementation of an
 owned-intelligence platform. It stays Apache-2.0 with no paid tier, telemetry,
 account, or data resale; local features, export, cloud opt-in, and the
 Markdown Library format are never gated. A separate commercial layer for teams
 and regulated organizations may be built on top using the same open contracts
 (Library format, Intelligence Pack/eval format, adapters, API).
 
-See [`docs/product/companion-base.md`](docs/product/companion-base.md),
+See [`docs/product/onsaemiro-base.md`](docs/product/onsaemiro-base.md),
 [`docs/product/intelligence-pack-format.md`](docs/product/intelligence-pack-format.md),
-and [ADR 0006](docs/adr/0006-companion-as-base-and-commercial-layer.md).
+and [ADR 0006](docs/adr/0006-onsaemiro-as-base-and-commercial-layer.md).
 
 ## Quickstart
 
-Fast path (creates the venv, installs dependencies, generates `companion.yaml` with a token, downloads voices and makes HTTPS certs):
+Fast path (creates the venv, installs dependencies, generates `onsaemiro.yaml` with a token, downloads voices and makes HTTPS certs):
 
 ```sh
 cd prototype && sh scripts/bootstrap.sh
@@ -73,22 +73,22 @@ vLLM or oMLX. Optional for the Mac app: Xcode Command Line Tools (`swiftc`) and
 Go (`brew install go`).
 
 ```sh
-git clone https://github.com/<your-org>/companion.git
-cd companion/prototype
+git clone https://github.com/<your-org>/onsaemiro.git
+cd onsaemiro/prototype
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m piper_tts.download_voices --download-dir voices en_US-lessac-medium de_DE-thorsten-medium
-cp companion.example.yaml companion.yaml
+cp onsaemiro.example.yaml onsaemiro.yaml
 ```
 
-Edit `companion.yaml`: generate and set `token`
+Edit `onsaemiro.yaml`: generate and set `token`
 (`python3 -c "import secrets; print(secrets.token_urlsafe(24))"`), set
 `library_dir` if you want another folder, and make sure your model server
 matches `llm_api` / `ollama_url` or `api_url` / `model`. The service refuses to
 start while the token is still `change-me`.
 
 ```sh
-.venv/bin/python -m companion companion.yaml          # Base on https://127.0.0.1:8765
+.venv/bin/python -m onsaemiro onsaemiro.yaml          # Base on https://127.0.0.1:8765
 .venv/bin/python -m pytest -q                         # fast tests, fakes only
 ```
 
@@ -96,13 +96,13 @@ HTTPS (needed for the phone app's microphone and offline mode):
 
 ```sh
 .venv/bin/python scripts/make_certs.py            # covers 127.0.0.1 + current LAN IP
-security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db certs/companion-ca.pem
+security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db certs/onsaemiro-ca.pem
 ```
 
 Start at `https://127.0.0.1:8765/` or build the Mac app:
 
 ```sh
-cd .. && sh macapp/build.sh          # or --install for /Applications/Companion.app
+cd .. && sh macapp/build.sh          # or --install for /Applications/Onsaemiro.app
 ```
 
 For automatic iPhone pairing use the **Connect iPhone** toolbar button in the
@@ -124,7 +124,7 @@ Library folder as `spaces.md` and edit the Spaces for yourself.
   **Trust → Cloud intelligence** and choose which features may use it: Cloud
   Ask in allowed Spaces, Review → Compare with cloud, and Graph → Restructure
   with cloud. Every outbound request is confirmed and logged; local-only items
-  never go to a cloud model. `prototype/companion.yaml` cloud fields remain
+  never go to a cloud model. `prototype/onsaemiro.yaml` cloud fields remain
   supported as defaults.
 - **Transparent egress.** The Trust page lists cloud Ask exports, confirmed
   cloud Capture comparisons, cloud graph analyses, public-web research
@@ -177,7 +177,7 @@ Search, Report and the other tabs are not native yet. See
 - [Glossary](CONTEXT.md) — Capture, Memory, Space, Library, Base, Satellite
 - [Decision records](docs/adr/) — sync, primary Base, open model, shared core,
   open-source and base/commercial boundary (ADRs 0005–0006)
-- [Companion as the open-source base](docs/product/companion-base.md)
+- [Onsaemiro as the open-source base](docs/product/onsaemiro-base.md)
 - [Architecture](docs/architecture.md)
 - [Library format v1.0 (stable contract)](docs/product/library-format.md) · [data format](docs/data-format.md)
 - [Intelligence Pack and eval format](docs/product/intelligence-pack-format.md) · [evals](docs/evals.md)
@@ -190,7 +190,7 @@ Search, Report and the other tabs are not native yet. See
 
 ## License
 
-Apache License 2.0 — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Companion
+Apache License 2.0 — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Onsaemiro
 itself has no paid tier, no telemetry and no data resale. A separate commercial
 team/enterprise layer may be built on top using the same open contracts; local
 features, export, cloud opt-in and the Library format are never gated (ADR 0006).

@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from companion.adapters import LanguageModel, ModelError, Turn
+from onsaemiro.adapters import LanguageModel, ModelError, Turn
 from evals import load_golden
 from evals.cli import compare_documents, format_summary, main
 from evals.datasets import ask_input, filing_messages
@@ -106,7 +106,7 @@ def test_golden_dataset_loads_and_is_consistent():
         assert len(scenario.memories) >= 8
 
 
-def test_prompts_use_companion_sources():
+def test_prompts_use_onsaemiro_sources():
     golden = load_golden()
     case = golden.filing_text[3]  # ft-004 mixed language
     system, user = filing_messages(case, golden.spaces, today=golden.today)
@@ -414,7 +414,7 @@ def test_cli_resume_skips_completed_cases_and_merges(tmp_path, monkeypatch):
 
 
 def test_photo_schema_requires_summary_and_text_schema_does_not():
-    from companion.models import filing_schema
+    from onsaemiro.models import filing_schema
 
     assert "summary" in filing_schema(["unsure"], require_summary=True)["required"]
     assert "summary" not in filing_schema(["unsure"])["required"]
@@ -498,14 +498,14 @@ def test_rubric_judge_calls_endpoint_and_builds_ask_prompt(monkeypatch):
 
     monkeypatch.setattr("evals.judge.httpx.post", fake_post)
     judge = RubricJudge("https://openrouter.ai/api/v1", "judge-model",
-                        headers={"Authorization": "Bearer test-key", "X-Title": "Companion Golden Eval"},
+                        headers={"Authorization": "Bearer test-key", "X-Title": "Onsaemiro Golden Eval"},
                         spaces=golden.spaces)
     out = judge.evaluate_ask(case, scenario, oracle_ask(case))
     assert out["score"] == 1.0
     assert captured["url"] == "https://openrouter.ai/api/v1/chat/completions"
     assert captured["body"]["model"] == "judge-model"
     assert captured["headers"]["Authorization"] == "Bearer test-key"
-    assert captured["headers"]["X-Title"] == "Companion Golden Eval"
+    assert captured["headers"]["X-Title"] == "Onsaemiro Golden Eval"
     assert "response_format" not in captured["body"]
     user_prompt = captured["body"]["messages"][1]["content"]
     assert "CURRENT QUESTION" in user_prompt
@@ -634,9 +634,9 @@ def test_openrouter_headers_are_built_without_leaking_key(monkeypatch):
     assert _headers_for("http://127.0.0.1:8080/v1", "k") == {"Authorization": "Bearer k"}
     assert _headers_for("https://openrouter.ai/api/v1", "k") == {
         "Authorization": "Bearer k",
-        "X-Title": "Companion Golden Eval",
+        "X-Title": "Onsaemiro Golden Eval",
     }
-    assert _headers_for("https://openrouter.ai/api/v1", None) == {"X-Title": "Companion Golden Eval"}
+    assert _headers_for("https://openrouter.ai/api/v1", None) == {"X-Title": "Onsaemiro Golden Eval"}
     assert _headers_for("http://127.0.0.1:8080/v1", None) == {}
 
     class Args:

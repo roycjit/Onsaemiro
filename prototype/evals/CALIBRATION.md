@@ -1,6 +1,6 @@
 # Calibration and baseline protocol
 
-A benchmark only tells you whether a model is "better at Companion" if three
+A benchmark only tells you whether a model is "better at Onsaemiro" if three
 separate things are true. This document is the checklist for trusting a run.
 
 ## 1. Contract checks are necessary, not sufficient

@@ -186,8 +186,8 @@
       }
     ]
   },
-  "companion-project": {
-    "id": "companion-project",
+  "onsaemiro-project": {
+    "id": "onsaemiro-project",
     "space": {
       "id": "projects",
       "name": "Projects",
@@ -208,7 +208,7 @@
       {
         "id": "m-cp-2",
         "type": "fact",
-        "text": "The Base service listens on port 8765 and needs the X-Companion-Token header.",
+        "text": "The Base service listens on port 8765 and needs the X-Onsaemiro-Token header.",
         "created": "2026-12-02",
         "importance": 3,
         "things": ["Base", "port", "token"],

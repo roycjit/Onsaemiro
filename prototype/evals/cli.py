@@ -27,17 +27,17 @@ def _slug(text: str) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m evals", description="Companion golden model evaluation")
+    parser = argparse.ArgumentParser(prog="python -m evals", description="Onsaemiro golden model evaluation")
     sub = parser.add_subparsers(dest="command", required=True)
 
     run = sub.add_parser("run", help="run one or more golden suites against a model endpoint")
     run.add_argument("--model", required=True, help="model id served by the endpoint")
-    run.add_argument("--api-url", default=os.environ.get("COMPANION_EVAL_API_URL") or os.environ.get("COMPANION_API_URL"),
+    run.add_argument("--api-url", default=os.environ.get("ONSAEMIRO_EVAL_API_URL") or os.environ.get("ONSAEMIRO_API_URL"),
                      help="OpenAI-compatible base URL, e.g. http://127.0.0.1:8080/v1 or https://openrouter.ai/api/v1")
     run.add_argument("--api-key",
-                     help="Bearer key for the candidate endpoint (default: OPENROUTER_API_KEY for OpenRouter URLs, else COMPANION_EVAL_API_KEY); never stored in results")
+                     help="Bearer key for the candidate endpoint (default: OPENROUTER_API_KEY for OpenRouter URLs, else ONSAEMIRO_EVAL_API_KEY); never stored in results")
     run.add_argument("--adapter", choices=("openai", "ollama"), default="openai")
-    run.add_argument("--ollama-url", default=os.environ.get("COMPANION_OLLAMA_URL", "http://127.0.0.1:11434"))
+    run.add_argument("--ollama-url", default=os.environ.get("ONSAEMIRO_OLLAMA_URL", "http://127.0.0.1:11434"))
     run.add_argument("--suite", action="append", choices=(*SUITES, "all"), help="suite to run (default: all)")
     run.add_argument("--golden", default=str(GOLDEN_DIR), help="golden dataset directory")
     run.add_argument("--out", help="JSON result path (default: evals/results/<time>-<model>.json)")
@@ -55,12 +55,12 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--retry-delay", type=float, default=1.5,
                      help="base seconds between retries (default 1.5)")
     run.add_argument("--filing-guard", action="store_true",
-                     help="apply Companion's narrow filing guardrails (mixed-language repair + anaphora merge)")
+                     help="apply Onsaemiro's narrow filing guardrails (mixed-language repair + anaphora merge)")
     run.add_argument("--judge-model", help="separate stronger model for semantic rubric scoring (recommended for benchmarking)")
-    run.add_argument("--judge-api-url", default=os.environ.get("COMPANION_JUDGE_API_URL"),
+    run.add_argument("--judge-api-url", default=os.environ.get("ONSAEMIRO_JUDGE_API_URL"),
                      help="OpenAI-compatible URL for the judge (default: candidate --api-url)")
     run.add_argument("--judge-api-key",
-                     help="Bearer key for the judge endpoint (default: OPENROUTER_API_KEY for OpenRouter URLs, else COMPANION_JUDGE_API_KEY; reused when both URLs match)")
+                     help="Bearer key for the judge endpoint (default: OPENROUTER_API_KEY for OpenRouter URLs, else ONSAEMIRO_JUDGE_API_KEY; reused when both URLs match)")
     run.add_argument("--judge-threshold", type=float, default=0.75,
                      help="minimum semantic judge score for a hybrid pass (default 0.75)")
     run.add_argument("--allow-self-judge", action="store_true",
@@ -79,11 +79,11 @@ def build_parser() -> argparse.ArgumentParser:
     pack_run = pack_sub.add_parser("run", help="run workflow_cases.jsonl in a pack against a model endpoint")
     pack_run.add_argument("path", help="pack directory containing pack.json")
     pack_run.add_argument("--model", required=True, help="model id served by the endpoint")
-    pack_run.add_argument("--api-url", default=os.environ.get("COMPANION_EVAL_API_URL") or os.environ.get("COMPANION_API_URL"),
+    pack_run.add_argument("--api-url", default=os.environ.get("ONSAEMIRO_EVAL_API_URL") or os.environ.get("ONSAEMIRO_API_URL"),
                           help="OpenAI-compatible base URL, e.g. http://127.0.0.1:8080/v1")
     pack_run.add_argument("--api-key", help="Bearer key for the endpoint (never stored in results)")
     pack_run.add_argument("--adapter", choices=("openai", "ollama"), default="openai")
-    pack_run.add_argument("--ollama-url", default=os.environ.get("COMPANION_OLLAMA_URL", "http://127.0.0.1:11434"))
+    pack_run.add_argument("--ollama-url", default=os.environ.get("ONSAEMIRO_OLLAMA_URL", "http://127.0.0.1:11434"))
     pack_run.add_argument("--num-ctx", type=int, default=16000)
     pack_run.add_argument("--temperature", type=float, default=0.0)
     pack_run.add_argument("--timeout", type=float, default=600.0)
@@ -149,7 +149,7 @@ def _headers_for(url: str, key: str | None) -> dict[str, str]:
     if key:
         headers["Authorization"] = f"Bearer {key}"
     if "openrouter.ai" in (url or ""):
-        headers.setdefault("X-Title", "Companion Golden Eval")
+        headers.setdefault("X-Title", "Onsaemiro Golden Eval")
     return headers
 
 
@@ -158,7 +158,7 @@ def _candidate_key(args) -> str | None:
         return args.api_key
     if "openrouter.ai" in (args.api_url or ""):
         return os.environ.get("OPENROUTER_API_KEY")
-    return os.environ.get("COMPANION_EVAL_API_KEY")
+    return os.environ.get("ONSAEMIRO_EVAL_API_KEY")
 
 
 def _judge_key(args, judge_url: str) -> str | None:
@@ -168,19 +168,19 @@ def _judge_key(args, judge_url: str) -> str | None:
         return _candidate_key(args)
     if "openrouter.ai" in judge_url:
         return os.environ.get("OPENROUTER_API_KEY")
-    return os.environ.get("COMPANION_JUDGE_API_KEY")
+    return os.environ.get("ONSAEMIRO_JUDGE_API_KEY")
 
 
 def _make_llm(args):
     if args.adapter == "ollama":
-        from companion.adapters.ollama import OllamaModel
+        from onsaemiro.adapters.ollama import OllamaModel
 
         return OllamaModel(args.ollama_url, args.model, args.num_ctx,
                            temperature=args.temperature, timeout=args.timeout,
                            file_temperature=args.file_temperature)
     if not args.api_url:
-        raise SystemExit("--api-url is required for the openai adapter (or set COMPANION_EVAL_API_URL)")
-    from companion.adapters.openai_compat import OpenAICompatModel
+        raise SystemExit("--api-url is required for the openai adapter (or set ONSAEMIRO_EVAL_API_URL)")
+    from onsaemiro.adapters.openai_compat import OpenAICompatModel
 
     return OpenAICompatModel(args.api_url, args.model, args.num_ctx,
                              temperature=args.temperature, timeout=args.timeout,

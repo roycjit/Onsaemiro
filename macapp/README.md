@@ -1,6 +1,6 @@
-# Companion for Mac
+# Onsaemiro for Mac
 
-A native AppKit window around the Companion Base's pages, plus the phone
+A native AppKit window around the Onsaemiro Base's pages, plus the phone
 pairing wizard and lifecycle helpers. It keeps the whole Mac side of the
 Library in one place: Capture, Review, To-dos, Ask, Search, Spaces, Graph,
 Sources, Research, Consolidate, Assistants, Trust, Context, Activity and Report.
@@ -8,16 +8,16 @@ Sources, Research, Consolidate, Assistants, Trust, Context, Activity and Report.
 ## Build and install
 
 Requires the Xcode Command Line Tools (`swiftc`) and Go (`brew install go`) for
-the embedded `companion-tunnel` helper; no Xcode project is needed.
+the embedded `onsaemiro-tunnel` helper; no Xcode project is needed.
 
 ```sh
 cd macapp
-sh build.sh            # builds dist/Companion.app
-sh build.sh --install  # builds and copies to /Applications/Companion.app
+sh build.sh            # builds dist/Onsaemiro.app
+sh build.sh --install  # builds and copies to /Applications/Onsaemiro.app
 ```
 
 The checkout path is compiled into the app (`GeneratedPaths.swift`) so it knows
-where `prototype/companion.yaml`, `certs/` and the Base live. Rebuild if the
+where `prototype/onsaemiro.yaml`, `certs/` and the Base live. Rebuild if the
 repo moves. The app is ad-hoc signed for local use.
 
 ## Window layout
@@ -35,13 +35,13 @@ repo moves. The app is ad-hoc signed for local use.
 
 ### Hex Dictation to Review
 
-An optional menu action under **Companion → Hex Dictation to Review** uses
+An optional menu action under **Onsaemiro → Hex Dictation to Review** uses
 installed Hex (`hex dictation start --print --json` / stop) to create a text
 Capture and open Review. The main voice recording flow lives in Capture.
 
 ### Connect iPhone
 
-The toolbar phone icon (or **Companion → Connect iPhone…**, `⌘I`) opens a sheet
+The toolbar phone icon (or **Onsaemiro → Connect iPhone…**, `⌘I`) opens a sheet
 with one QR code and live status:
 
 1. The app picks a route: embedded Tailscale if it is running, otherwise the
@@ -68,7 +68,7 @@ The `/pair` page on the Base has the same steps.
 - Embedded Tailscale node (userspace `tsnet`, no root or system extension).
   The auth key is stored locally (mode 600) and passed to the helper through
   the environment, never on its command line. Turning it off or quitting
-  Companion stops the tunnel.
+  Onsaemiro stops the tunnel.
 - Optional external WireGuard provision for a home router; leave off unless you
   use one.
 
@@ -81,7 +81,7 @@ entry).
 
 ### Model server
 
-The app reads `prototype/companion.yaml`:
+The app reads `prototype/onsaemiro.yaml`:
 
 - `llm_api: openai` with `api_url` pointing at `127.0.0.1:8080` (oMLX): the app
   starts oMLX on launch, warms the configured model and stops it on quit.
@@ -113,5 +113,5 @@ and curation edits; **Refresh Obsidian links** in Spaces rewrites all of them.
 | `tunnel/main.go` | Go + `tsnet` helper: joins the tailnet, serves HTTPS for the node, proxies to the local Base, manages pairing allowlist |
 | `build.sh` | Icon, Info.plist, `swiftc` build, ad-hoc sign, optional install |
 
-Logs: `~/Library/Logs/Companion.log` (app lifecycle), `~/Library/Logs/Companion-tunnel.log`
-(Tailscale helper), `prototype/companion.log` (Base requests).
+Logs: `~/Library/Logs/Onsaemiro.log` (app lifecycle), `~/Library/Logs/Onsaemiro-tunnel.log`
+(Tailscale helper), `prototype/onsaemiro.log` (Base requests).

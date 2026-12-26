@@ -1,7 +1,7 @@
 # Model, speech, vision and storage adapters
 
 All model and media calls go through small interfaces in
-`prototype/companion/adapters/__init__.py`. Companion ships local adapters for
+`prototype/onsaemiro/adapters/__init__.py`. Onsaemiro ships local adapters for
 Ollama and any OpenAI-compatible server (llama.cpp, vLLM, LM Studio, oMLX,
 LiteLLM proxy) plus Whisper, Kokoro and Piper; a symmetric fake adapter set is
 used by the fast tests.
@@ -63,16 +63,16 @@ explicitly enabled a cloud feature.
 
 ### Storage
 
-`LibraryStore` in `prototype/companion/store.py` is the storage contract.
+`LibraryStore` in `prototype/onsaemiro/store.py` is the storage contract.
 `FileLibraryStore` implements the plain-file Library (the stable
 [Library format](product/library-format.md)); `InMemoryLibraryStore` is the
 test double. All app modules go through `LibraryStore`; do not write Library
 files directly elsewhere. Format migrations live in
-`prototype/companion/library_format.py`.
+`prototype/onsaemiro/library_format.py`.
 
 ## Adding an adapter
 
-1. Implement the interface in `prototype/companion/adapters/`.
+1. Implement the interface in `prototype/onsaemiro/adapters/`.
 2. Add deterministic fake behavior in `fakes.py` and a fake-based test first.
 3. Keep prompts, retries, schema validation and guards in `worker.py`/`ask.py`;
    adapters only translate requests and responses.
@@ -82,8 +82,8 @@ files directly elsewhere. Format migrations live in
 
 ## CLI and MCP status
 
-- **Base CLI**: `python -m companion companion.yaml [--log PATH]` runs the Base
-  service. `python -m companion.library_format validate|migrate|export|restore`
+- **Base CLI**: `python -m onsaemiro onsaemiro.yaml [--log PATH]` runs the Base
+  service. `python -m onsaemiro.library_format validate|migrate|export|restore`
   handles Library format operations.
 - **Evals CLI**: `python -m evals validate|run|compare` for golden suites and
   `python -m evals pack validate|run|compare` for Intelligence Packs.

@@ -1,6 +1,6 @@
-# Contributing to Companion
+# Contributing to Onsaemiro
 
-Companion is an early alpha maintained by one person on a best-effort basis.
+Onsaemiro is an early alpha maintained by one person on a best-effort basis.
 Small, focused pull requests with tests are the easiest to review.
 
 ## Ground rules
@@ -42,7 +42,7 @@ sh macapp/build.sh
 ## Adding a model adapter
 
 - Interfaces and guide: [docs/adapters.md](docs/adapters.md) and
-  `prototype/companion/adapters/__init__.py` (LanguageModel, SpeechToText,
+  `prototype/onsaemiro/adapters/__init__.py` (LanguageModel, SpeechToText,
   TextToSpeech; vision via `file_image`/`file_images`).
 - Add a fake-based test first; adapters only translate calls — prompts, retries
   and schema validation stay in the worker/ask modules.

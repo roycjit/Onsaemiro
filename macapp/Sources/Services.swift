@@ -3,7 +3,7 @@ import Foundation
 import Security
 import Darwin
 
-struct CompanionConfig {
+struct OnsaemiroConfig {
     let prototypeDir: String
     let token: String
     let libraryDir: String
@@ -32,8 +32,8 @@ struct CompanionConfig {
     var startURL: URL { URL(string: "\(baseURL)/review")! }
     var healthURL: URL { URL(string: "\(baseURL)/api/health")! }
 
-    static func load(prototypeDir: String) -> CompanionConfig {
-        let configPath = prototypeDir + "/companion.yaml"
+    static func load(prototypeDir: String) -> OnsaemiroConfig {
+        let configPath = prototypeDir + "/onsaemiro.yaml"
         let text = (try? String(contentsOfFile: configPath, encoding: .utf8)) ?? ""
         var values: [String: String] = [:]
         for raw in text.split(separator: "\n", omittingEmptySubsequences: false) {
@@ -49,7 +49,7 @@ struct CompanionConfig {
         }
         let home = NSHomeDirectory()
         let token = values["token"] ?? ""
-        let libraryDir = values["library_dir"] ?? "\(home)/Documents/Companion Library"
+        let libraryDir = values["library_dir"] ?? "\(home)/Documents/Onsaemiro Library"
         let modelValue = (values["model"] ?? "").trimmingCharacters(in: .whitespaces)
         let model = modelValue.isEmpty ? "Qwen3.5-9B-4bit" : modelValue
         let llmAPI = (values["llm_api"] ?? "ollama").trimmingCharacters(in: .whitespaces)
@@ -64,14 +64,14 @@ struct CompanionConfig {
             while apiURL.hasSuffix("/") { apiURL.removeLast() }
         }
         let port = Int(values["port"] ?? "8765") ?? 8765
-        return CompanionConfig(
+        return OnsaemiroConfig(
             prototypeDir: prototypeDir,
             token: token,
             libraryDir: libraryDir,
             model: model,
             apiURL: apiURL,
             port: port,
-            caCertPath: "\(prototypeDir)/certs/companion-ca.pem",
+            caCertPath: "\(prototypeDir)/certs/onsaemiro-ca.pem",
             omlxCLI: "\(home)/.omlx/bin/omlx",
             tlsCert: values["tls_cert"] ?? "",
             tlsKey: values["tls_key"] ?? "",
@@ -124,7 +124,7 @@ func certificateFromFile(_ path: String) -> SecCertificate? {
     return SecCertificateCreateWithData(nil, der as CFData)
 }
 
-/// Trusts the home CA (certs/companion-ca.pem) in addition to the system roots,
+/// Trusts the home CA (certs/onsaemiro-ca.pem) in addition to the system roots,
 /// so the app can talk to the Base over HTTPS without a system-wide trust change.
 final class HomeCATrustDelegate: NSObject, URLSessionDelegate {
     let caCertPath: String
@@ -156,12 +156,12 @@ final class HomeCATrustDelegate: NSObject, URLSessionDelegate {
     }
 }
 
-final class CompanionHTTP {
-    let config: CompanionConfig
+final class OnsaemiroHTTP {
+    let config: OnsaemiroConfig
     private let trustDelegate: HomeCATrustDelegate
     private let session: URLSession
 
-    init(config: CompanionConfig) {
+    init(config: OnsaemiroConfig) {
         self.config = config
         let delegate = HomeCATrustDelegate(caCertPath: config.caCertPath)
         self.trustDelegate = delegate
@@ -203,7 +203,7 @@ final class CompanionHTTP {
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.timeoutInterval = timeout
-        req.setValue(config.token, forHTTPHeaderField: "X-Companion-Token")
+        req.setValue(config.token, forHTTPHeaderField: "X-Onsaemiro-Token")
         if let json {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try? JSONSerialization.data(withJSONObject: json)
@@ -238,7 +238,7 @@ final class CompanionHTTP {
         return status == 200
     }
 
-    /// Load the configured Companion model into oMLX with a 1-token request, so
+    /// Load the configured Onsaemiro model into oMLX with a 1-token request, so
     /// the model is genuinely ready (oMLX lazy-loads models on first request).
     func warmModel() async -> Bool {
         guard let url = URL(string: "\(config.apiURL)/chat/completions") else { return false }
@@ -285,7 +285,7 @@ final class CompanionHTTP {
         req.httpMethod = "POST"
         req.timeoutInterval = 60
         req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        req.setValue(config.token, forHTTPHeaderField: "X-Companion-Token")
+        req.setValue(config.token, forHTTPHeaderField: "X-Onsaemiro-Token")
         req.httpBody = body
         do {
             let (_, response) = try await session.data(for: req)

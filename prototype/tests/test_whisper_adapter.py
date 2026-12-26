@@ -8,9 +8,9 @@ from pathlib import Path
 import faster_whisper
 import pytest
 
-from companion.adapters import ModelError
-from companion.adapters.whisper import WhisperSpeechToText
-from companion.config import Config
+from onsaemiro.adapters import ModelError
+from onsaemiro.adapters.whisper import WhisperSpeechToText
+from onsaemiro.config import Config
 
 
 @pytest.fixture
@@ -154,5 +154,5 @@ def test_no_allowlist_keeps_unrestricted_auto_detection(monkeypatch):
 
 
 def test_config_defaults_whisper_languages_to_english_and_german(tmp_path):
-    from companion.config import Config
+    from onsaemiro.config import Config
     assert Config(library_dir=tmp_path, token="t").whisper_languages == ["en", "de"]

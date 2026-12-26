@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Build the Companion Mac app: a native AppKit window around the Base's Mac pages
+# Build the Onsaemiro Mac app: a native AppKit window around the Base's Mac pages
 # (Review, Spaces, Context, Activity, Ask, Report) that also owns oMLX's lifecycle:
-# starting it with the Companion model on launch, warming that model, and stopping
+# starting it with the Onsaemiro model on launch, warming that model, and stopping
 # the oMLX server on quit. The Base service itself stays under launchd so the phone
 # can still reach it; the app kickstarts it if it is not answering.
 #
 # Usage:
-#   sh build.sh [--install]      # --install copies Companion.app to /Applications
+#   sh build.sh [--install]      # --install copies Onsaemiro.app to /Applications
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -15,7 +15,7 @@ ROOT="$(cd "$HERE/.." && pwd)"
 PROTOTYPE="$ROOT/prototype"
 BUILD="$HERE/build"
 DIST="$HERE/dist"
-APP="$DIST/Companion.app"
+APP="$DIST/Onsaemiro.app"
 INSTALL=0
 if [ "${1:-}" = "--install" ]; then INSTALL=1; fi
 
@@ -28,7 +28,7 @@ rm -rf "$BUILD" "$APP"
 mkdir -p "$BUILD" "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 # App icon from the phone app icon.
-SRC="$PROTOTYPE/companion/pages/app/icon-512.png"
+SRC="$PROTOTYPE/onsaemiro/pages/app/icon-512.png"
 ICONSET="$BUILD/AppIcon.iconset"
 mkdir -p "$ICONSET"
 make_icon() {
@@ -53,13 +53,13 @@ if ! command -v go >/dev/null 2>&1; then
     echo "go not found. Install it with: brew install go" >&2
     exit 1
 fi
-echo "Building companion-tunnel…"
-(cd "$HERE/tunnel" && go build -o "$BUILD/companion-tunnel" .)
-cp "$BUILD/companion-tunnel" "$APP/Contents/Resources/companion-tunnel"
+echo "Building onsaemiro-tunnel…"
+(cd "$HERE/tunnel" && go build -o "$BUILD/onsaemiro-tunnel" .)
+cp "$BUILD/onsaemiro-tunnel" "$APP/Contents/Resources/onsaemiro-tunnel"
 
 # This checkout's path is compiled into the app (config, certs, repo location).
 cat > "$BUILD/GeneratedPaths.swift" <<EOF
-enum CompanionPaths {
+enum OnsaemiroPaths {
     static let prototypeDir = "$PROTOTYPE"
 }
 EOF
@@ -69,10 +69,10 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Companion</string>
-  <key>CFBundleDisplayName</key><string>Companion</string>
-  <key>CFBundleIdentifier</key><string>com.companion.mac</string>
-  <key>CFBundleExecutable</key><string>Companion</string>
+  <key>CFBundleName</key><string>Onsaemiro</string>
+  <key>CFBundleDisplayName</key><string>Onsaemiro</string>
+  <key>CFBundleIdentifier</key><string>com.onsaemiro.mac</string>
+  <key>CFBundleExecutable</key><string>Onsaemiro</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleVersion</key><string>1</string>
@@ -80,7 +80,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSMicrophoneUsageDescription</key><string>Companion records voice Captures for your private Library.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Onsaemiro records voice Captures for your private Library.</string>
   <key>NSAppTransportSecurity</key>
   <dict>
     <key>NSAllowsLocalNetworking</key><true/>
@@ -91,7 +91,7 @@ EOF
 
 swiftc -O -swift-version 5 \
     -framework AppKit -framework WebKit -framework Security -framework Carbon -framework AVFoundation -framework CoreImage \
-    -o "$APP/Contents/MacOS/Companion" \
+    -o "$APP/Contents/MacOS/Onsaemiro" \
     "$HERE/Sources/main.swift" \
     "$HERE/Sources/Services.swift" \
     "$HERE/Sources/AppDelegate.swift" \
@@ -104,7 +104,7 @@ codesign --force --deep --sign - "$APP" >/dev/null
 echo "Built: $APP"
 
 if [ "$INSTALL" = 1 ]; then
-    rm -rf "/Applications/Companion.app"
-    cp -R "$APP" "/Applications/Companion.app"
-    echo "Installed: /Applications/Companion.app"
+    rm -rf "/Applications/Onsaemiro.app"
+    cp -R "$APP" "/Applications/Onsaemiro.app"
+    echo "Installed: /Applications/Onsaemiro.app"
 fi

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Build a sideloadable Android app for Companion: a thin WebView shell around the
+# Build a sideloadable Android app for Onsaemiro: a thin WebView shell around the
 # existing phone web app served by the Base. No Gradle, no Android Studio: just
 # aapt2, javac, d8, zipalign and apksigner from the Android SDK build-tools.
 #
@@ -8,7 +8,7 @@
 #   sh build.sh [--base https://<Mac address>:8765/app/] [--install]
 #
 # Without --base, the Base URL is built from the Mac's current Wi-Fi address
-# (ipconfig getifaddr en0). The home CA from ../certs/companion-ca.pem is copied
+# (ipconfig getifaddr en0). The home CA from ../certs/onsaemiro-ca.pem is copied
 # into the APK so the WebView trusts the home certificate without installing it
 # system-wide on the phone. The CA private key never leaves the Mac.
 set -euo pipefail
@@ -17,9 +17,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 PROTOTYPE="$(cd "$HERE/.." && pwd)"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
 BUILD="$HERE/build"
-OUT="$HERE/dist/companion-android.apk"
+OUT="$HERE/dist/onsaemiro-android.apk"
 KEYSTORE="$HERE/.debug.keystore"
-CA_CERT="$PROTOTYPE/certs/companion-ca.pem"
+CA_CERT="$PROTOTYPE/certs/onsaemiro-ca.pem"
 BASE_CERT="$PROTOTYPE/certs/base.pem"
 
 BASE_URL=""
@@ -123,7 +123,7 @@ echo "Platform:        $ANDROID_JAR"
 rm -rf "$BUILD"
 mkdir -p "$BUILD/res/raw" "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$HERE/dist"
 cp -R "$HERE/res/." "$BUILD/res/"
-cp "$CA_CERT" "$BUILD/res/raw/companion_ca.pem"
+cp "$CA_CERT" "$BUILD/res/raw/onsaemiro_ca.pem"
 cat > "$BUILD/res/values/base_url.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
@@ -144,7 +144,7 @@ EOF
 "$JDK/bin/javac" -source 8 -target 8 -Xlint:-options \
     -bootclasspath "$ANDROID_JAR" -classpath "$ANDROID_JAR" \
     -d "$BUILD/classes" \
-    "$BUILD/gen/com/companion/app/R.java" $(find "$HERE/src" -name '*.java')
+    "$BUILD/gen/com/onsaemiro/app/R.java" $(find "$HERE/src" -name '*.java')
 # shellcheck disable=SC2046
 "$BUILD_TOOLS/d8" --lib "$ANDROID_JAR" --min-api 26 --output "$BUILD/dex" \
     $(find "$BUILD/classes" -name '*.class')
@@ -155,7 +155,7 @@ EOF
 if [ ! -f "$KEYSTORE" ]; then
     "$JDK/bin/keytool" -genkeypair -keystore "$KEYSTORE" -alias androiddebugkey \
         -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-        -dname "CN=Companion Debug, O=Companion, C=DE" >/dev/null 2>&1
+        -dname "CN=Onsaemiro Debug, O=Onsaemiro, C=DE" >/dev/null 2>&1
 fi
 "$BUILD_TOOLS/apksigner" sign \
     --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \

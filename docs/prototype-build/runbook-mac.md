@@ -13,13 +13,13 @@ Requirements: an Apple Silicon Mac (M1 or later) with at least 16 GB of memory. 
 ```sh
 ollama pull qwen3.5:9b
 cd ~
-git clone https://github.com/<your-org>/companion.git
+git clone https://github.com/<your-org>/onsaemiro.git
 ```
 
 ## 2. Install the service
 
 ```sh
-cd ~/companion/prototype
+cd ~/onsaemiro/prototype
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m piper_tts.download_voices --download-dir voices en_US-lessac-medium de_DE-thorsten-medium
@@ -33,8 +33,8 @@ The tests must pass (the slow ones are skipped). The downloads in this step are 
 
 1. Find the Mac's home-network address: `ipconfig getifaddr en0`. In your router, reserve this address for the Mac (DHCP reservation), so it does not change. The phone app uses it.
 2. Make a token: `.venv/bin/python -c "import secrets; print(secrets.token_urlsafe(24))"`.
-3. `cp companion.example.yaml companion.yaml`, then edit `companion.yaml`:
-   - `library_dir`: for example `/Users/<you>/Documents/Companion Library`. Open this folder in Obsidian later.
+3. `cp onsaemiro.example.yaml onsaemiro.yaml`, then edit `onsaemiro.yaml`:
+   - `library_dir`: for example `/Users/<you>/Documents/Onsaemiro Library`. Open this folder in Obsidian later.
    - `token`: the value from step 2. You paste it into the phone app once.
    - `listen`: `[127.0.0.1, <the Mac's address>]`. The service refuses any other address.
    - `piper_voice_en` and `piper_voice_de`: the two `.onnx` files in `voices/` (the example uses relative paths; run from `prototype/`).
@@ -44,35 +44,35 @@ The tests must pass (the slow ones are skipped). The downloads in this step are 
    - `llm_api` / `api_url`: use Ollama (default) or an OpenAI-compatible server (for example `llm_api: openai`, `api_url: http://127.0.0.1:8080/v1`).
    - `tls_cert` and `tls_key`: see step 3a.
 
-`companion.yaml` is git-ignored because it holds the token.
+`onsaemiro.yaml` is git-ignored because it holds the token.
 
 ## 3a. HTTPS for the phone app
 
 The iPhone gives the microphone and the offline mode only to HTTPS pages. A home certificate gives HTTPS without any outside service.
 
 ```sh
-cd ~/companion/prototype
+cd ~/onsaemiro/prototype
 .venv/bin/python scripts/make_certs.py
-security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db certs/companion-ca.pem
+security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db certs/onsaemiro-ca.pem
 ```
 
 The script writes `certs/` (git-ignored); when `listen` has `auto`, the Base re-signs `base.pem` with the same home CA whenever your LAN IP changes. The second command makes the Mac trust the home certificate authority, so the Mac pages open without a warning. macOS asks for your password.
 
-Then set in `companion.yaml`:
+Then set in `onsaemiro.yaml`:
 
 ```yaml
 tls_cert: certs/base.pem
 tls_key: certs/base-key.pem
 ```
 
-Keep `certs/companion-ca-key.pem` on the Mac only. The Base certificate is valid for 1 year. To renew it, or after the Mac's address changes, run the script again and restart the service. The phone needs no new step.
+Keep `certs/onsaemiro-ca-key.pem` on the Mac only. The Base certificate is valid for 1 year. To renew it, or after the Mac's address changes, run the script again and restart the service. The phone needs no new step.
 
 ## 3b. Your Spaces
 
 The service makes the Library folder on its first start. Then copy the starter Spaces into it, and edit them if you want:
 
 ```sh
-cp ~/companion/prototype/spaces.example.md "<library_dir>/spaces.md"
+cp ~/onsaemiro/prototype/spaces.example.md "<library_dir>/spaces.md"
 ```
 
 ## 4. Ollama: model kept loaded
@@ -93,21 +93,21 @@ ollama ps
 ## 5. Start at login
 
 ```sh
-cd ~/companion/prototype
+cd ~/onsaemiro/prototype
 sh scripts/install-mac-agent.sh
 curl https://127.0.0.1:8765/api/health
 ```
 
-The health call must show `"status":"ok"` and `"model_loaded":true`. The service writes its output to `~/companion/prototype/companion.log`. If the service stops, macOS starts it again after 30 seconds. This also covers a login while the Mac is away from home and the home address is missing.
+The health call must show `"status":"ok"` and `"model_loaded":true`. The service writes its output to `~/onsaemiro/prototype/onsaemiro.log`. If the service stops, macOS starts it again after 30 seconds. This also covers a login while the Mac is away from home and the home address is missing.
 
-Restart it, for example after a config change: `launchctl kickstart -k gui/$(id -u)/com.companion.base`.
+Restart it, for example after a config change: `launchctl kickstart -k gui/$(id -u)/com.onsaemiro.base`.
 
 Build and install the Mac app (needs Xcode Command Line Tools and Go):
 
 ```sh
-cd ~/companion/macapp
+cd ~/onsaemiro/macapp
 sh build.sh --install
-open /Applications/Companion.app
+open /Applications/Onsaemiro.app
 ```
 
 In the app, click the iPhone icon in the toolbar (**Connect iPhone**) and scan the QR code with the iPhone Camera. The phone pairs automatically; install the certificate profile from the sheet first if you use the home Wi-Fi route without Tailscale. Add the page to the Home Screen when Safari offers it.
@@ -151,12 +151,12 @@ To add a Space during the test, add a block to `spaces.md` in the Library folder
 Run them to check the prompts and to measure the times against the targets:
 
 ```sh
-cd ~/companion/prototype
+cd ~/onsaemiro/prototype
 .venv/bin/python scripts/make_voice_samples.py voices/en_US-lessac-medium.onnx voices/de_DE-thorsten-medium.onnx
-COMPANION_PIPER_EN=voices/en_US-lessac-medium.onnx COMPANION_PIPER_DE=voices/de_DE-thorsten-medium.onnx \
+ONSAEMIRO_PIPER_EN=voices/en_US-lessac-medium.onnx ONSAEMIRO_PIPER_DE=voices/de_DE-thorsten-medium.onnx \
   .venv/bin/python -m pytest tests/test_slow_models.py --slow -s
 ```
 
 ## If the Mac fails
 
-Switch to the Windows laptop with a cold switch: stop the service on the Mac (`launchctl bootout gui/$(id -u)/com.companion.base`), copy the whole Library folder to the laptop, set it up with [runbook.md](runbook.md), and change the address in the Shortcuts. Never run both at once. Check your employer's rules before your Library goes onto the work laptop.
+Switch to the Windows laptop with a cold switch: stop the service on the Mac (`launchctl bootout gui/$(id -u)/com.onsaemiro.base`), copy the whole Library folder to the laptop, set it up with [runbook.md](runbook.md), and change the address in the Shortcuts. Never run both at once. Check your employer's rules before your Library goes onto the work laptop.

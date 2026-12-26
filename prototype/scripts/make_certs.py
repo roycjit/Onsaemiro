@@ -2,8 +2,8 @@
 """Make the home certificates for HTTPS: python scripts/make_certs.py <Base address> [...]
 
 Writes into certs/ (or --out):
-  companion-ca.pem, companion-ca-key.pem  the home certificate authority (10 years).
-  companion-ca.cer                        the same authority for the iPhone (AirDrop it).
+  onsaemiro-ca.pem, onsaemiro-ca-key.pem  the home certificate authority (10 years).
+  onsaemiro-ca.cer                        the same authority for the iPhone (AirDrop it).
   base.pem, base-key.pem                  the Base certificate (365 days) for the given
                                           addresses, 127.0.0.1 and localhost.
 Run it again to renew the Base certificate or change the address: it keeps the authority,
@@ -41,13 +41,13 @@ def _write_key(path: Path, key) -> None:
 
 
 def _ca(out: Path):
-    cert_path, key_path = out / "companion-ca.pem", out / "companion-ca-key.pem"
+    cert_path, key_path = out / "onsaemiro-ca.pem", out / "onsaemiro-ca-key.pem"
     if cert_path.exists() and key_path.exists():
         cert = x509.load_pem_x509_certificate(cert_path.read_bytes())
         key = serialization.load_pem_private_key(key_path.read_bytes(), password=None)
         return cert, key
     key = _key()
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Companion home CA")])
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Onsaemiro home CA")])
     now = dt.datetime.now(dt.timezone.utc)
     cert = (
         x509.CertificateBuilder()
@@ -65,7 +65,7 @@ def _ca(out: Path):
     _write_key(key_path, key)
     cert_path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
     # The same authority in DER form: the file to AirDrop to the iPhone.
-    (out / "companion-ca.cer").write_bytes(cert.public_bytes(serialization.Encoding.DER))
+    (out / "onsaemiro-ca.cer").write_bytes(cert.public_bytes(serialization.Encoding.DER))
     return cert, key
 
 
@@ -80,7 +80,7 @@ def make(out: Path, addresses: list[str]) -> None:
     now = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=5)
     cert = (
         x509.CertificateBuilder()
-        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Companion Base")]))
+        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Onsaemiro Base")]))
         .issuer_name(ca_cert.subject).public_key(key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(now).not_valid_after(now + dt.timedelta(days=BASE_DAYS))
@@ -112,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     make(Path(args.out), args.addresses)
     out = Path(args.out).resolve()
     print(f"Wrote {out}/base.pem and base-key.pem for {', '.join(args.addresses + ['127.0.0.1', 'localhost'])}.")
-    print(f"AirDrop {out}/companion-ca.cer to the iPhone and trust it once. Keep companion-ca-key.pem on this Mac.")
+    print(f"AirDrop {out}/onsaemiro-ca.cer to the iPhone and trust it once. Keep onsaemiro-ca-key.pem on this Mac.")
     return 0
 
 

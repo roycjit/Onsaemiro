@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Ticket 05: a voice Capture is transcribed and reaches the review."""
 
-from companion.adapters import Transcript
+from onsaemiro.adapters import Transcript
 
 AUDIO = b"\x00\x00\x00\x18ftypM4A fake audio bytes"
 
