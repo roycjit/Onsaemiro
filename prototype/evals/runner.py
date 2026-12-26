@@ -9,8 +9,9 @@ from typing import Any
 
 from onsaemiro.adapters import LanguageModel
 from onsaemiro.ask import polish_answer
+from onsaemiro.filing import classify_route, segment
 from onsaemiro.filing_guard import guard_filing
-from onsaemiro.models import ANSWER_SCHEMA, Answer, Filing, filing_schema
+from onsaemiro.models import ANSWER_SCHEMA, Answer, Filing, filing_schema, segmentation_schema
 
 from .datasets import GoldenDataset, ask_input, filing_messages, scenario_memories
 from .judge import RubricJudge
@@ -46,20 +47,34 @@ def _timed(fn, retries: int = 0, retry_delay: float = 0.0):
 
 
 def _run_filing_text(llm: LanguageModel, case, golden: GoldenDataset, today: str,
-                     retries: int = 0, retry_delay: float = 0.0, filing_guard: bool = False) -> dict:
-    system, user = filing_messages(case, golden.spaces, today=case.today or today)
-    schema = filing_schema(golden.space_ids)
-    raw, error, latency, attempts = _timed(lambda: llm.file(system, user, schema), retries, retry_delay)
-    if filing_guard and error is None and raw is not None:
-        guard_start = time.perf_counter()
-        try:
-            first = Filing.model_validate(raw)
-            unknown = {item.space for item in first.items} - set(golden.space_ids)
-            if not unknown:
-                raw = guard_filing(llm, first, case.text, golden.space_ids).model_dump()
-        except Exception:
-            pass
-        latency = round(latency + (time.perf_counter() - guard_start) * 1000, 1)
+                     retries: int = 0, retry_delay: float = 0.0, filing_guard: bool = False,
+                     staged: bool = False) -> dict:
+    if staged:
+        user = f"Captured at {case.captured_at} ({case.kind}):\n\n{case.text.strip()}"
+
+        def _staged() -> dict:
+            segments = segment(llm, user, segmentation_schema())
+            filing = classify_route(llm, segments, golden.spaces, filing_schema(golden.space_ids),
+                                    case.today or today)
+            if filing_guard:
+                filing = guard_filing(llm, filing, case.text, golden.space_ids)
+            return filing.model_dump()
+
+        raw, error, latency, attempts = _timed(_staged, retries, retry_delay)
+    else:
+        system, user = filing_messages(case, golden.spaces, today=case.today or today)
+        schema = filing_schema(golden.space_ids)
+        raw, error, latency, attempts = _timed(lambda: llm.file(system, user, schema), retries, retry_delay)
+        if filing_guard and error is None and raw is not None:
+            guard_start = time.perf_counter()
+            try:
+                first = Filing.model_validate(raw)
+                unknown = {item.space for item in first.items} - set(golden.space_ids)
+                if not unknown:
+                    raw = guard_filing(llm, first, case.text, golden.space_ids).model_dump()
+            except Exception:
+                pass
+            latency = round(latency + (time.perf_counter() - guard_start) * 1000, 1)
     scored = score_filing_text(raw, case, golden.space_ids, error=error)
     return {
         "id": case.id,
@@ -204,6 +219,7 @@ def run_all(
     on_case=None,
     meta_extra: dict[str, Any] | None = None,
     filing_guard: bool = False,
+    staged: bool = False,
 ) -> dict[str, Any]:
     chosen = list(suites or SUITES)
     unknown = sorted(set(chosen) - set(SUITES))
@@ -234,7 +250,7 @@ def run_all(
         rendered[suite] = {"summary": summarise(results), "slices": {}, "cases": results}
         for case in cases:
             if suite == "filing_text":
-                result = _run_filing_text(llm, case, golden, day, retries, retry_delay, filing_guard)
+                result = _run_filing_text(llm, case, golden, day, retries, retry_delay, filing_guard, staged)
                 evaluate = (lambda raw, c=case: judge.evaluate_filing_text(c, raw)) if judge else None
             elif suite == "filing_photo":
                 result = _run_filing_photo(llm, case, golden, day, retries, retry_delay)

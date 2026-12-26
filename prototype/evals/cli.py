@@ -56,6 +56,8 @@ def build_parser() -> argparse.ArgumentParser:
                      help="base seconds between retries (default 1.5)")
     run.add_argument("--filing-guard", action="store_true",
                      help="apply Onsaemiro's narrow filing guardrails (mixed-language repair + anaphora merge)")
+    run.add_argument("--staged", action="store_true",
+                     help="use the two-stage filing pipeline (segment -> classify+route) instead of the one-shot prompt")
     run.add_argument("--judge-model", help="separate stronger model for semantic rubric scoring (recommended for benchmarking)")
     run.add_argument("--judge-api-url", default=os.environ.get("ONSAEMIRO_JUDGE_API_URL"),
                      help="OpenAI-compatible URL for the judge (default: candidate --api-url)")
@@ -341,6 +343,7 @@ def main(argv: list[str] | None = None) -> int:
         "judge_threshold": args.judge_threshold if args.judge_model else None,
         "judge_prompt_version": JUDGE_PROMPT_VERSION if args.judge_model else None,
         "filing_guard": args.filing_guard,
+        "staged": args.staged,
     }
 
     def on_case(suite, result, partial_doc):
@@ -358,7 +361,8 @@ def main(argv: list[str] | None = None) -> int:
     doc = run_all(llm, golden, suites=suites, note=args.note, case_ids=run_ids,
                   judge=judge, judge_threshold=args.judge_threshold,
                   retries=args.retries, retry_delay=args.retry_delay,
-                  on_case=on_case, meta_extra=meta_extra, filing_guard=args.filing_guard)
+                  on_case=on_case, meta_extra=meta_extra, filing_guard=args.filing_guard,
+                  staged=args.staged)
     doc = _merge_docs(existing, doc, golden, suites)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(doc, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
