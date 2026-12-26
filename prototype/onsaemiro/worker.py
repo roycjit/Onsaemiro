@@ -98,9 +98,10 @@ class ProcessingPaused(Exception):
 
 class Worker:
     def __init__(self, store: LibraryStore, llm: LanguageModel, stt: SpeechToText, clock, config, model_lock,
-                 ask_session_active=lambda: False):
+                 ask_session_active=lambda: False, filing_llm=None):
         self.store = store
         self.llm = llm
+        self.filing_llm = filing_llm or llm
         self.stt = stt
         self.clock = clock
         self.config = config
@@ -265,9 +266,9 @@ class Worker:
         user = f"Captured at {meta.captured_at.strftime('%Y-%m-%d %H:%M')} ({meta.kind}):\n\n{context}{text.strip()}"
         space_ids = [s.id for s in spaces] + [UNSURE_ID]
         with self.model_lock:
-            raw = self.llm.file(system, user, filing_schema(space_ids))
+            raw = self.filing_llm.file(system, user, filing_schema(space_ids))
         filing = self._validate(raw, space_ids)
-        return guard_filing(self.llm, filing, text, space_ids, lock=self.model_lock)
+        return guard_filing(self.filing_llm, filing, text, space_ids, lock=self.model_lock)
 
     def _mixed_audio_attachment(self, meta: CaptureMeta):
         return next((a for a in meta.attachments if a.kind == "audio"), None)
@@ -311,13 +312,13 @@ class Worker:
         schema = filing_schema(space_ids, require_summary=bool(images))
         with self.model_lock:
             if images:
-                raw = self.llm.file_images(system, user, images, schema)
+                raw = self.filing_llm.file_images(system, user, images, schema)
             else:
-                raw = self.llm.file(system, user, schema)
+                raw = self.filing_llm.file(system, user, schema)
         filing = self._validate(raw, space_ids)
         combined = "\n".join(part for part in (note, transcript) if part)
         if not images and combined:
-            filing = guard_filing(self.llm, filing, combined, space_ids, lock=self.model_lock)
+            filing = guard_filing(self.filing_llm, filing, combined, space_ids, lock=self.model_lock)
         return filing
 
     def _file_photo(self, meta: CaptureMeta, image: bytes, spaces: list[Space]) -> Filing:
@@ -332,8 +333,8 @@ class Worker:
         user = f"Captured at {meta.captured_at.strftime('%Y-%m-%d %H:%M')} (photo):\n\n{context}{note_line}"
         space_ids = [s.id for s in spaces] + [UNSURE_ID]
         with self.model_lock:
-            raw = self.llm.file_image(system, user, image, meta.raw_file,
-                                      filing_schema(space_ids, require_summary=True))
+            raw = self.filing_llm.file_image(system, user, image, meta.raw_file,
+                                             filing_schema(space_ids, require_summary=True))
         return self._validate(raw, space_ids)
 
     # --- background loop -----------------------------------------------------------

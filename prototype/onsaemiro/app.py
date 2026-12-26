@@ -84,6 +84,7 @@ class Services:
     asker: AskEngine
     cloud_llm: object = None
     pairing: PairingManager | None = None
+    filing_llm: object = None
 
 
 def create_app(
@@ -96,6 +97,7 @@ def create_app(
     clock=None,
     background: bool = True,
     cloud_llm=None,
+    filing_llm=None,
 ) -> FastAPI:
     clock = clock or SystemClock(config.tz)
     store = store or FileLibraryStore(config.library_dir, clock=clock)
@@ -110,9 +112,10 @@ def create_app(
             fn()
 
     asker = AskEngine(store, llm, stt, tts, clock, config, model_lock, run_later, cloud_llm=cloud_llm)
-    worker = Worker(store, llm, stt, clock, config, model_lock, asker.session_active)
+    worker = Worker(store, llm, stt, clock, config, model_lock, asker.session_active, filing_llm=filing_llm)
     pairing = PairingManager(config.library_dir, clock)
-    services = Services(config, store, llm, stt, tts, clock, model_lock, background, worker, asker, cloud_llm, pairing)
+    services = Services(config, store, llm, stt, tts, clock, model_lock, background, worker, asker, cloud_llm,
+                        pairing, filing_llm)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

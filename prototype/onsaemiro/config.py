@@ -33,6 +33,8 @@ class Config:
     llm_api: str = "ollama"
     api_url: str = ""
     model: str = "qwen3.5:9b"
+    # Optional separate model for filing; empty means reuse `model`.
+    filing_model: str = ""
     num_ctx: int = 16000
     whisper_model: str = "large-v3-turbo"
     # Languages the speech-to-text should choose from; empty means auto-detect anything.

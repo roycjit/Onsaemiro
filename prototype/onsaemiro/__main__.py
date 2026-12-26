@@ -16,18 +16,27 @@ import uvicorn
 from .config import Config, ConfigError
 
 
+def build_llm(config: Config, model_name: str):
+    if config.llm_api == "openai":
+        from .adapters.openai_compat import OpenAICompatModel
+
+        return OpenAICompatModel(config.api_url, model_name, config.num_ctx, file_temperature=0.0)
+    from .adapters.ollama import OllamaModel
+
+    return OllamaModel(config.ollama_url, model_name, config.num_ctx, file_temperature=0.0)
+
+
+def build_filing_llm(config: Config):
+    if config.filing_model and config.filing_model != config.model:
+        return build_llm(config, config.filing_model)
+    return None
+
+
 def build_adapters(config: Config):
     from .adapters.piper import PiperSpeech
     from .adapters.whisper import WhisperSpeechToText
 
-    if config.llm_api == "openai":
-        from .adapters.openai_compat import OpenAICompatModel
-
-        llm = OpenAICompatModel(config.api_url, config.model, config.num_ctx, file_temperature=0.0)
-    else:
-        from .adapters.ollama import OllamaModel
-
-        llm = OllamaModel(config.ollama_url, config.model, config.num_ctx, file_temperature=0.0)
+    llm = build_llm(config, config.model)
     if config.kokoro_model and config.kokoro_voices:
         from .adapters.kokoro import KokoroSpeech
 
@@ -167,8 +176,9 @@ def main(argv: list[str] | None = None) -> int:
     from . import cloud_settings
 
     llm, stt, tts = build_adapters(config)
+    filing_llm = build_filing_llm(config)
     cloud_llm = cloud_settings.build_cloud_llm(config, config.library_dir)
-    app = create_app(config, llm=llm, stt=stt, tts=tts, cloud_llm=cloud_llm)
+    app = create_app(config, llm=llm, stt=stt, tts=tts, cloud_llm=cloud_llm, filing_llm=filing_llm)
 
     # Listen only on localhost and the home-network address; "auto" follows Wi-Fi changes.
     listen_addresses, auto_ip = resolve_listen_addresses(config.listen)
