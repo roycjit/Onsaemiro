@@ -1,14 +1,14 @@
 # Architecture
 
 Onsaemiro is a local-first, single-user application. The **Base** is a Python
-service that owns the Library folder and runs local model pipelines; the Mac
-app, desktop pages, phone PWA and native iPhone slice are clients of the Base
-API. Nothing leaves the machine unless a feature explicitly opts in.
+service that owns the Library folder and runs local model pipelines; the
+desktop pages and phone PWA are clients of the Base API. Nothing leaves the
+machine unless a feature explicitly opts in.
 
 ## Components
 
 ```
-phone PWA / Mac app / desktop pages / CLI
+phone PWA / desktop pages / CLI
                  │  HTTPS + X-Onsaemiro-Token (or paired device token)
                  ▼
       Base (FastAPI, prototype/onsaemiro/app.py)
@@ -39,7 +39,7 @@ memory)         file, retry)   ground, TTS)  curation, graph)  ask + workflow)
 | Trust / privacy | `trust.py`, `pairing.py` | Per-Space cloud policies, egress log, one-time pairing, device revocation |
 | Optional intelligence | `analysis.py`, `graph.py`, `cloud_settings.py` | Explicit cloud Capture comparison, knowledge-graph analysis/apply, runtime cloud settings |
 | Evals / packs | `prototype/evals/` | Synthetic golden suite, model runner/judge, standard-library-free pack validator/runner |
-| Clients | `prototype/onsaemiro/pages/`, `macapp/`, `ios/` | Phone PWA, desktop pages, native Mac app, native iPhone slice |
+| Clients | `prototype/onsaemiro/pages/` | Phone PWA and desktop pages |
 
 ## Data flow
 

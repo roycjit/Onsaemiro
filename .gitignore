@@ -9,14 +9,7 @@ prototype/tests/samples/*.wav
 prototype/onsaemiro.log
 prototype/onsaemiro-foreground.log
 prototype/certs/
-**/xcuserdata/
-*.xcuserstate
-prototype/android/build/
-prototype/android/dist/
-prototype/android/.debug.keystore
 prototype/onsaemiro.yaml.bak
-macapp/build/
-macapp/dist/
 voice-samples/
 prototype/evals/results/
 prototype/training/adapters/

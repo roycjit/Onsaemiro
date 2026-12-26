@@ -24,7 +24,7 @@ and answers from it without sending your life to anyone's cloud.
   `Spaces/<space-id>/`, `To-dos.md`, `Sources/`, `Brief.md`, `captures/`,
   `review/`, `events.jsonl`. Open it in Obsidian, edit by hand, back it up, zip
   it, keep it forever.
-- **Connect your iPhone** by scanning a QR code in the Mac app: a one-time
+- **Connect your phone** by scanning a QR code on the `/pair` page: a one-time
   pairing code exchanges for a per-device token, and the phone app opens with
   no token pasting. The app pairs itself and can report when it is on the Home
   Screen.
@@ -69,8 +69,7 @@ Manual path:
 Requirements: Python 3.11+ and an Apple Silicon Mac with 16 GB+ RAM for the full
 local pipeline (Linux works for the Base service). You need a local model server:
 Ollama (default) or any OpenAI-compatible server such as llama.cpp, LM Studio,
-vLLM or oMLX. Optional for the Mac app: Xcode Command Line Tools (`swiftc`) and
-Go (`brew install go`).
+vLLM or oMLX.
 
 ```sh
 git clone https://github.com/<your-org>/onsaemiro.git
@@ -99,15 +98,10 @@ HTTPS (needed for the phone app's microphone and offline mode):
 security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db certs/onsaemiro-ca.pem
 ```
 
-Start at `https://127.0.0.1:8765/` or build the Mac app:
+Start at `https://127.0.0.1:8765/`.
 
-```sh
-cd .. && sh macapp/build.sh          # or --install for /Applications/Onsaemiro.app
-```
-
-For automatic iPhone pairing use the **Connect iPhone** toolbar button in the
-Mac app (enables the embedded Tailscale option in Connections or uses your home
-Wi-Fi + certificate profile). The detailed runbook is in
+On your phone, open `https://<your-mac-ip>:8765/app/` and pair it (the `/pair`
+page shows the QR code to scan). The detailed runbook is in
 [`docs/prototype-build/runbook-mac.md`](docs/prototype-build/runbook-mac.md)
 and [`docs/prototype-build/phone-app.md`](docs/prototype-build/phone-app.md).
 
@@ -139,16 +133,13 @@ Library folder as `spaces.md` and edit the Spaces for yourself.
   changes.
 - **Hardware and downloads.** Local models and voices need several GB of disk
   and a capable machine; first run downloads can be large.
-- **Phone apps.** iPhone has a native SwiftUI app in early alpha (first slice:
-  Pack sync and offline browsing, Quick chat with Apple's on-device model or
-  your Base, and offline text/voice Capture; see [`ios/README.md`](ios/README.md)).
-  The Safari PWA (`Add to Home Screen`) remains the stable app for the full
-  daily loop; Android is a thin WebView wrapper (build script included). iOS
-  Safari and the Home Screen app have separate storage; the pairing flow
-  handles that with the code shown under the QR.
-- **Offline on the phone.** The native iPhone app keeps a Pack of Briefs, key
-  Memories and To-dos for offline browsing and on-device Quick chat. In the PWA,
-  offline is Capture + outbox only; Review, Ask and Search need the Base.
+- **Phone app.** The phone app is a PWA — open
+  `https://<your-mac-ip>:8765/app/` in Safari and *Add to Home Screen*. It works
+  on iPhone and Android. iOS Safari and the Home Screen app have separate
+  storage; the pairing flow handles that with the code shown under the QR.
+- **Offline on the phone.** Offline is Capture + outbox only; Review, Ask and
+  Search need the Base. Captures wait on the phone and hand off when you're back
+  on the same Wi-Fi.
 - **Security.** The Library is plaintext on disk. The Base uses a shared token
   plus device tokens and local HTTPS; it is single-user and not audited. Do not
   store passwords or regulated secrets yet. See [`SECURITY.md`](SECURITY.md).
@@ -156,21 +147,11 @@ Library folder as `spaces.md` and edit the Spaces for yourself.
   reason. Main tested languages are English and German. Published evals use
   synthetic data; results are measured, not guaranteed.
 - **Platforms.** macOS is the primary experience; Linux/Windows for the Base
-  are less tested. The Mac app's model lifecycle management targets oMLX;
-  Ollama and other OpenAI-compatible servers are used as external services.
-  Calendar context reads an exported `.ics` file, not Calendar.app directly.
+  are less tested. Ollama and other OpenAI-compatible servers are used as
+  external services. Calendar context reads an exported `.ics` file, not
+  Calendar.app directly.
 - **Third-party models and voices** have their own licenses and are downloaded
   separately; they are not bundled.
-
-## Native iPhone app (in progress)
-
-A native SwiftUI iPhone app is being built in slices alongside the phone web
-app (PWA). The first slice is implemented and installed for testing — Pack sync
-and offline browsing, Quick chat with Apple's on-device model or your Base's
-local model, and offline text/voice Capture — and requires Xcode 27.3 and
-iOS 26+. The PWA remains the stable fallback for the whole daily loop; Review,
-Search, Report and the other tabs are not native yet. See
-[`ios/README.md`](ios/README.md).
 
 ## Documentation
 

@@ -10,13 +10,11 @@ pipeline are still early.
 - **Hardware**: the full local pipeline is aimed at Apple Silicon Macs with
   16 GB+ RAM; local models/voices need several GB of disk. Linux Base is less
   tested; Windows Base is not a primary target yet.
-- **Phone apps**: Safari PWA/Home Screen is the stable full-loop phone client;
-  Android is a thin WebView wrapper; the native iPhone app is an early slice
-  (Pack sync/offline browsing/Quick chat/offline Capture) and not feature
-  complete. iOS Safari and Home Screen storage are separate; pairing code flow
+- **Phone app**: a PWA (Safari *Add to Home Screen*) that works on iPhone and
+  Android; iOS Safari and Home Screen storage are separate and the pairing flow
   handles that.
-- **Offline phone**: PWA offline is Capture + outbox only; Review, Ask and
-  Search need the Base. Native iOS has a limited offline Pack.
+- **Offline phone**: offline is Capture + outbox only; Review, Ask and Search
+  need the Base.
 - **Single Base**: one Base at a time (sync between multiple devices/Bases is
   not built yet; ADR 0001 direction).
 - **Calendar**: reads an exported `.ics` file, not Calendar.app directly.

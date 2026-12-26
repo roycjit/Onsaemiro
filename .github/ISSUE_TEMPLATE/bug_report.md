@@ -12,7 +12,7 @@ labels: bug
 
 **Environment**
 - Onsaemiro commit/version:
-- Mac / phone / model server (Ollama, oMLX, other):
-- macOS / iOS / Android version:
+- OS and browser (for the phone PWA):
+- Model server (Ollama, oMLX, other):
 
 **Logs or screenshots** (remove tokens, personal Library content and certificates)

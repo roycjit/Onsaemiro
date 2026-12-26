@@ -33,12 +33,6 @@ Slow model-backed tests (need local models and voices):
 .venv/bin/python -m pytest tests/test_slow_models.py --slow -s
 ```
 
-Mac app (needs Xcode Command Line Tools and Go):
-
-```sh
-sh macapp/build.sh
-```
-
 ## Adding a model adapter
 
 - Interfaces and guide: [docs/adapters.md](docs/adapters.md) and

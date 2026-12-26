@@ -33,7 +33,6 @@ before public disclosure, coordinated with the maintainer.
   Capture text, model output, Source content or filenames.
 - A cloud/egress bypass: Library content sent to a cloud model or third party
   when the Space policy does not allow it, or without being logged.
-- Tunnel or allowlist bypass in the embedded Tailscale helper.
 - Secrets or personal data leaking into logs, backups, test output or the
   public repository.
 
@@ -67,8 +66,8 @@ before public disclosure, coordinated with the maintainer.
   the same device token. A tailnet peer is auto-allowed only after a successful
   claim.
 - **Transport.** HTTPS with a local CA (generated on the machine) is the
-  default for phone access; the Mac app pins the local CA inside its session.
-  Tailscale provides a publicly trusted HTTPS endpoint when enabled.
+  default for phone access; the phone installs the CA profile once, then
+  connects over the home Wi-Fi.
 - **Data at rest.** Library files and Captures are plaintext under
   `library_dir`; backups/exports are sensitive. Device token hashes are stored
   with mode 600 where the platform allows.
@@ -97,8 +96,5 @@ before public disclosure, coordinated with the maintainer.
   files can be served.
 - **Phone app.** Stores the Base/device token in localStorage for the Base
   origin; Captures queue in IndexedDB offline.
-- **Mac app.** Injects the Base token into the WebView's localStorage for
-  `127.0.0.1`/`localhost`; does not trust the home CA system-wide. Tailscale
-  auth keys are passed to the helper through the environment, not argv.
 - **Updates.** Dependencies are unpinned during alpha; CI runs tests and
   Dependabot alerts are enabled on the public repository.
